@@ -2,7 +2,7 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download the V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039.zip)** · [Musician’s guide](docs/GUIDE.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download the V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039-credits.zip)** · [Musician’s guide](docs/GUIDE.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
@@ -47,5 +47,7 @@ With Python 3, GNU Make and cc65 installed, run `make` to build both editors and
 V039 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 
 ## Credits
+
+vibecoded by ognjen, december 2026
 
 The native interface draws on [Chaos Music Composer](https://www.atarimania.com/games/atari-400-800-xl-xe-utilities-chaos-music-composer-37606/print?print=1). The player is derived from the v035 stereo demo engine. The [example](examples/the-less-i-know-the-better/) is an editable Atari interpretation of **“The Less I Know The Better” by Tame Impala**. Its notes and envelopes were reconstructed from the demo arrangement.

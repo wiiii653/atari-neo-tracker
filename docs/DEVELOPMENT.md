@@ -82,4 +82,4 @@ unedited recording at scanline resolution. A full five-minute pass with
 Physical hardware, NTSC and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`2df1fc915dee1458235bf20e3e421eadb8ff39c954a2bdda4559b360b039ec28`
+`4223dec5aaa7353aef29eeab96b4cd705278bb42a2001d35a40227c99db2e26b`

@@ -76,7 +76,7 @@ b { color:#d5dde6; font: bold 13px var(--mono) }
     background:#d7e0e8; color:#425060; border-radius:4px; font:bold 13px var(--mono) }
 #piano .black { background:#202733; color:#ced9e7; position:absolute; width:7.5%; height:61%; transform:translateX(-50%) }
 #piano button:hover,#piano button.active { background:var(--mint); color:#0a2728 }
-footer { margin-top:14px; letter-spacing:.3px; font-weight:normal }
+footer { flex-wrap:wrap; margin-top:14px; letter-spacing:.3px; font-weight:normal }
 #status { color:var(--mint) }
 @media(max-width:1050px) {
     header small {display:none}

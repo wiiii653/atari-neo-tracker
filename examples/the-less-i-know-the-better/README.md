@@ -10,7 +10,7 @@ The editable score was reconstructed from the release 135 Atari demo’s stereo 
 | [TRACKER1.V35](TRACKER1.V35) | Native editor, slot 1 | The first 32 patterns for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039.zip) includes the editors and these three projects. Keep both Atari filenames unchanged when copying them to D1.
+The [V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039-credits.zip) includes the editors and these three projects. Keep both Atari filenames unchanged when copying them to D1.
 
 ## Explore the arrangement
 

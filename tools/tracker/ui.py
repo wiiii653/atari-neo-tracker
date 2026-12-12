@@ -173,7 +173,11 @@ def screens():
         help_screen.put(y, x, list(map(cap, title)))
         for i, line in enumerate(rows):
             help_screen.put(y+i+1, x, line.replace('^', 'C-'))
-    help_screen.put(21, 2, 'C- CTRL      SH SHIFT       / BACK', True)
+    help_screen.put(20, 2, 'C- CTRL      SH SHIFT       / BACK', True)
+    credit = 'VIBECODED BY OGNJEN, DECEMBER 2026'
+    x = (40 - len(credit)) // 2
+    help_screen.put(22, x, credit)
+    help_screen.put(22, x + credit.index('OGNJEN'), 'OGNJEN', True)
     # ANTIC fetches a shared 160-pixel rule from each unused screen tail.
     edges = ([0xaa]*40, [0xbf]+[0xff]*38+[0xfa],
              [0x95]+[0x55]*38+[0x5a], [0x55]*40)
