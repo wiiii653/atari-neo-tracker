@@ -97,7 +97,7 @@ class Panel:
     def __init__(self, active):
         self.data = bytearray(960)
         self.put(0, 0, [BRIGHT+LOGO, BRIGHT+LOGO2])
-        self.put(0, 3, 'V038', True)
+        self.put(0, 3, 'V039', True)
         for tab, (x, label) in enumerate([(16, 'W PATTERN'), (8, 'Q SONG'),
                                           (27, 'E INST'), (34, '/ HELP')]):
             self.put(0, x, list(map(cap, label)) if active == tab else label)

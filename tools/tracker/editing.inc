@@ -38,6 +38,7 @@ remember:
     sta (history_ptr),y
     jsr copy_history
     jsr restore_port
+    jsr freeze_edit
     lda undo_count
     cmp #8
     bcs advance_history
@@ -114,10 +115,38 @@ recall:
 @song:
     jsr song_view
 @apply:
+    ; Swapping overwrites the undo page. Take a separate before-image
+    ; first, using the same packed layout as a normal history record.
+    lda audio_on
+    beq @swap
+    lda #<UNDO_IMAGE
+    sta history_ptr
+    lda #>UNDO_IMAGE
+    sta history_ptr+1
+    lda #0
+    sta swap_mode
+    jsr copy_history
+    jsr restore_port
+    jsr freeze_edit
+    jsr history_page
+    lda status
+    sta swap_mode
+@swap:
     jsr copy_history
     lda status
     cmp #13
     jeq advance_history
+    rts
+
+; The audio ISR reads this page instead of half-written cells, order
+; entries or instrument parameters until main publishes with one store.
+freeze_edit:
+    lda history_ptr
+    sta snapshot
+    lda history_ptr+1
+    sta snapshot+1
+    lda edit_id
+    sta shadow
     rts
 
 .macro history_byte addr
@@ -223,6 +252,8 @@ play_from_here:
     ldx position
     cpx PROJECT+5
     bcs @done
+    lda #0
+    sta audio_on
     stx play_pos
     lda #1
     sta playing

@@ -12,6 +12,11 @@ COLOR3  = $02c7
 COLOR1  = $02c5
 COLOR2  = $02c6
 COLOR4  = $02c8
+VDSLST  = $0200
+VVBLKI  = $0222
+SETVBV  = $e45c
+NMIEN   = $d40e
+WSYNC   = $d40a
 VCOUNT  = $d40b
 POKEY   = $d200
 CIOV    = $e456
@@ -61,7 +66,7 @@ playing = STATE+6           ; 0 stopped, 1 song, 2 pattern
 play_pat = STATE+7
 play_row = STATE+8
 age = STATE+9
-phase = STATE+10
+audio_on = STATE+10
 status = STATE+11
 draw_row = STATE+12
 cell = STATE+13
@@ -86,6 +91,7 @@ slot = STATE+46
 delta = STATE+47
 highlight = STATE+48
 new_pending = STATE+49
+heard_pat = STATE+50
 tile = STATE+52
 voice_age = STATE+53
 base_port = STATE+59
@@ -114,6 +120,24 @@ swap_mode = STATE+87
 previous_view = STATE+88
 page_base = STATE+89
 history_ptr = $84
+snapshot = $86              ; stable, read-only while an edit is in progress
+UNDO_IMAGE = LANE_COPY+32
+.assert UNDO_IMAGE+196 <= DISK_BUFFER, error, "Undo image overlaps disk buffer"
+shadow = STATE+90           ; $fe idle, $ff order, $c0..cf patch, 0..159 pattern
+follow_pending = STATE+91
+heard_pos = STATE+92
+audio_step = STATE+93
+audio_level = STATE+94
+audio_pitch = STATE+95
+audio_mode = STATE+96
+heard_row = STATE+97
+audio_loop = STATE+98
+audio_fade = STATE+99
+audio_wave = STATE+100
+audio_saved = STATE+101
+previous_vbi = STATE+102
+packet = STATE+104          ; same register offsets as the two physical chips
+.assert packet+$18 <= PAT_COPY, error, "Audio packet overlaps clipboard"
 .assert PROJECT+SIZE <= STAGING, error, "Project overlaps staging"
 .assert STAGING+SIZE <= $8000, error, "Staging overlaps code"
 .assert INS_COPY+20 <= LANE_COPY, error, "Overlapping clipboards"
@@ -121,12 +145,14 @@ history_ptr = $84
 .segment "CODE"
 start:
     cld
-    ldx #89
+    ldx #127
     lda #0
 @state:
     sta STATE,x
     dex
     bpl @state
+    lda #$fe
+    sta shadow
     jsr detect_xe
     lda #1
     sta advance
@@ -159,13 +185,13 @@ start:
     lda #$ff
     sta CH
     jsr init_sound
-
+    jsr install_audio
     jmp main
 
 display_list:
-    ; Separate the panels with single-scanline ANTIC E rules. All editor
-    ; pages share the same header and status line, without display IRQs.
-    .byte $70,$70,$30,$44
+    ; PAL ANTIC begins at line 8. Three DLIs at 14, 90 and 170 plus
+    ; the immediate VBI at 248. The middle DLI waits two extra lines.
+    .byte $e0,$70,$00,$44
     .byte <SCR
 title_page: .byte >SCR
     .byte $4e
@@ -179,8 +205,9 @@ title_page: .byte >SCR
     .word SONG_SCR+960
     .byte $44,120
 body_page: .byte >SCR
-.repeat 16
-    .byte 4
+; The first body line starts at 51. End lines 90 and 170 request DLIs.
+.repeat 16, i
+    .byte 4 + $80 * ((i = 3) .or (i = 13))
 .endrepeat
     .byte $4e
     .word INST_SCR+960
@@ -195,6 +222,7 @@ footer_page: .byte >(SCR+800)
     .word SCR+920
     .byte $41
     .word display_list
+.assert (display_list >> 10) = ((* - 1) >> 10), lderror, "ANTIC list crosses 1 KiB"
 
 ; Initialize in staging first so legacy loads inherit the same presets.
 defaults:
@@ -254,7 +282,22 @@ blank_project:
     jmp commit
 
 main:
-    jsr clock
+    ; Follow only between editor operations. An interrupt must never move
+    ; the destination pattern under an in-progress edit.
+    lda follow_pending
+    beq @input
+    lda #0
+    sta follow_pending
+    lda follow
+    beq @input
+    lda playing
+    cmp #1
+    bne @input
+    lda heard_pos
+    sta position
+    lda heard_pat
+    sta pat
+@input:
     lda CH
     cmp #$ff
     beq @draw
@@ -264,45 +307,14 @@ main:
     sty key_code
     jsr key
     jsr restore_port
-    jsr clock
+    lda #$fe
+    sta shadow                   ; publish the complete edit
 @draw:
     jsr draw
     jsr restore_port
     jmp main
 
-; v035-style quarter-frame updates. VCOUNT advances every two scanlines.
-; The four thresholds cover the 156 VCOUNT positions in one PAL frame.
-clock:
-    lda VCOUNT
-    ldx #3
-@phase:
-    cmp phases,x
-    bcs @found
-    dex
-    bpl @phase
-@found:
-    cpx phase
-    beq @done
-    stx phase
-    lda playing
-    bne @transport
-    lda age
-    beq @done
-    cmp #48
-    jcs stop
-    jsr update
-    inc age
-    rts
-@transport:
-    lda age
-    cmp row_ticks
-    bcc @tick
-    jsr next_row
-@tick:
-    jsr update
-    inc age
-@done:
-    rts
+.include "audio.inc"
 
 next_row:
     inc play_row
@@ -315,7 +327,15 @@ next_row:
     beq latch
     inc play_pos
     lda play_pos
+    ldy shadow
+    cpy #$ff
+    bne :+
+    ldy #193
+    cmp (snapshot),y
+    jmp @length
+:
     cmp PROJECT+5
+@length:
     bcc latch
     lda #0
     sta play_pos
@@ -326,17 +346,32 @@ latch:
     cmp #1
     bne :+
     ldx play_pos
+    ldy shadow
+    cpy #$ff
+    bne @live_order
+    ldy play_pos
+    lda (snapshot),y
+    jmp @pattern
+@live_order:
     lda ORDER,x
+@pattern:
     sta play_pat
-    lda follow
-    beq :+
-    stx position
-    lda play_pat
-    sta pat
 :
     lda play_pat
     ldx play_row
+    cmp shadow
+    bne @live
+    lda snapshot
+    clc
+    adc row_offset,x
+    sta data_ptr
+    lda snapshot+1
+    adc #0
+    sta data_ptr+1
+    jmp @read
+@live:
     jsr row_address
+@read:
     ldy #0
     ldx #0
 @channel:
@@ -374,6 +409,17 @@ reset_fraction:
     rts
 
 set_duration:
+    ldy shadow
+    cpy #$ff
+    bne @live
+    ldy #194
+    lda (snapshot),y
+    tax
+    bne @bpm
+    ldy #192
+    lda (snapshot),y
+    jmp @swing
+@live:
     ldx BPM
     bne @bpm
     lda PROJECT+4
@@ -389,16 +435,25 @@ set_duration:
     lda duration_whole,x
     adc #0
 @swing:
-    ldx play_row
-    pha
-    txa
+    sta row_ticks
+    lda shadow
+    cmp #$ff
+    bne :+
+    ldy #195
+    lda (snapshot),y
+    jmp @offset
+:
+    lda SWING
+@offset:
+    sta audio_level
+    lda play_row
     lsr a
-    pla
+    lda row_ticks
     bcs @short
-    adc SWING
+    adc audio_level
     jmp @set
 @short:
-    sbc SWING
+    sbc audio_level
 @set:
     sta row_ticks
     rts
@@ -411,12 +466,15 @@ init_sound:
     sta POKEY+$1f
 stop:
     lda #0
+    sta audio_on
+    sta follow_pending
     sta playing
     sta age
     ldx #5
 @voice:
     ldy voice_reg,x
     sta POKEY+1,y
+    sta packet+1,y
     sta pitches,x
     sta meter,x
     sta voice_age,x
@@ -445,7 +503,7 @@ update:
     jmp @next
 @silence:
     lda #0
-    sta POKEY+1,y
+    sta packet+1,y
     sta meter,x
 @next:
     ; All loop lengths divide 64. Keep long ties in phase and past decay.
@@ -465,14 +523,39 @@ voice:
     ; The high nibble selects both the patch and its 16-byte shape.
     lda timbres,x
     and #$f0
-    sta step_index
+    sta audio_step
     lsr a
     lsr a
     lsr a
     lsr a
     tay
-    sty patch
+    ora #$c0
+    cmp shadow
+    beq @saved
+    lda #0
+    sta audio_saved
+    lda WAVES,y
+    sta audio_wave
+    lda FADES,y
+    sta audio_fade
+    lda LOOPS,y
+    sta audio_loop
     lda RATES,y
+    jmp @rate
+@saved:
+    sta audio_saved
+    ldy #0
+    lda (snapshot),y
+    sta audio_wave
+    iny
+    lda (snapshot),y
+    sta audio_fade
+    ldy #3
+    lda (snapshot),y
+    sta audio_loop
+    dey
+    lda (snapshot),y
+@rate:
     tay
     lda voice_age,x
     cpy #0
@@ -484,19 +567,35 @@ voice:
 @step:
     cmp #8
     bcc @index
-    ldy patch
-    sta tile
-    lda LOOPS,y
+    sta audio_level
+    lda audio_loop
     beq @hold
-    lda tile
+    lda audio_level
     and #7
     jmp @index
 @hold:
     lda #7
 @index:
-    ora step_index
+    ldy audio_saved
+    beq @shape
+    clc
+    adc #4
     tay
+    lda (snapshot),y
+    sta audio_level
+    tya
+    clc
+    adc #8
+    tay
+    lda (snapshot),y
+    jmp @tune
+@shape:
+    ora audio_step
+    tay
+    lda SHAPES,y
+    sta audio_level
     lda SHAPES+8,y
+@tune:
     clc
     adc pitches,x
     sec
@@ -508,20 +607,19 @@ voice:
     bcc :+
     lda #71
 :
-    sta pitch
+    sta audio_pitch
     lda #15
     sec
-    sbc SHAPES,y
+    sbc audio_level
     sta attenuation
-    ldy patch
-    lda FADES,y
+    lda audio_fade
     beq @volume
     lda voice_age,x
     lsr a
     clc
     adc attenuation
     sta attenuation
-    lda FADES,y
+    lda audio_fade
     cmp #2
     bne @volume
     lda voice_age,x
@@ -539,19 +637,19 @@ voice:
     lda #0
 :
     sta meter,x
-    sta control
-    lda WAVES,y
+    sta audio_mode
+    lda audio_wave
     tay
     lda distortions,y
-    ora control
-    sta control
-    ldy pitch
+    ora audio_mode
+    sta audio_mode
+    ldy audio_pitch
     lda voice_reg,x
     cmp #2
     beq @joined
     cmp #$12
     beq @joined
-    lda control
+    lda audio_mode
     and #$f0
     cmp #$80
     bne @short
@@ -561,20 +659,20 @@ voice:
     lda short_lo,y
 @write:
     ldy voice_reg,x
-    sta POKEY,y
-    lda control
-    sta POKEY+1,y
+    sta packet,y
+    lda audio_mode
+    sta packet+1,y
     rts
 @joined:
     lda joined_hi,y
     pha
     lda joined_lo,y
     ldy voice_reg,x
-    sta POKEY-2,y
+    sta packet-2,y
     pla
-    sta POKEY,y
-    lda control
-    sta POKEY+1,y
+    sta packet,y
+    lda audio_mode
+    sta packet+1,y
     rts
 
 ; A = bar, X = row. A bar holds 192 bytes; each row holds six note/timbre pairs.
@@ -761,7 +859,10 @@ audition:
     jsr @set
 :
     jsr update
+    jsr publish
     inc age
+    jsr update
+    inc audio_on
 @done:
     rts
 @set:
@@ -987,19 +1088,31 @@ pattern:
 transport:
     cmp playing
     jeq stop
+    ldy #0
+    sty audio_on
     sta playing
     stx play_pat
     lda #0
     sta play_pos
 restart_transport:
+    ; Start with the same silent register image as the offline compiler.
+    ; Old preview frequencies must not leak into rests in the new song.
     lda #0
+    ldx #$17
+@clear:
+    sta packet,x
+    dex
+    bpl @clear
     sta status
     sta play_row
     jsr reset_fraction
-    jmp latch
+    jsr latch
+    jsr show_position
+    jsr update                    ; prime tick zero before arming interrupts
+    inc audio_on
+    rts
 
-; Redraw one grid row per main-loop iteration; never redraw a whole screen
-; between sound-clock checks. The edit cell is inverted, playback uses a marker.
+; Incremental refresh keeps the keyboard responsive during playback.
 draw:
     lda view
     cmp #3
@@ -1023,9 +1136,9 @@ draw:
     lda playing
     beq @inactive
     lda pat
-    cmp play_pat
+    cmp heard_pat
     bne @inactive
-    cpx play_row
+    cpx heard_row
     bne @inactive
     lda #$be                    ; play triangle
     sta (screen_ptr),y
@@ -1203,7 +1316,6 @@ extension: .byte ".V35",$9b
 shape_limits: .byte 16,0,0,0,0,0,0,0,25
 distortions: .byte $a0,$80,$c0,$20,$40,$60,$e0,$00
 digits: .byte $32,$1f,$1e,$1a,$18,$1d,$1b,$33,$35,$30
-phases: .byte 0,39,78,117
 voice_reg: .byte 2,4,6,$12,$14,$16
 opposite: .byte 3,4,5,0,1,2
 keys: .byte $17,$3e,$16,$3a,$12,$10,$3d,$15,$39,$23,$01,$25,$20

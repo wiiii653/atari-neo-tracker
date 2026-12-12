@@ -115,6 +115,8 @@ save:
 disk:
     pha
     jsr stop
+    lda #$40                     ; leave OS VBI active during disk I/O
+    sta NMIEN
     lda #0
     sta new_pending
     pla
@@ -193,6 +195,8 @@ disk_error:
     lda #5
 disk_done:
     sta status
+    lda #$c0
+    sta NMIEN
     jmp init_sound
 
 read_base:

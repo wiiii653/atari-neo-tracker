@@ -1,10 +1,10 @@
-# V038 stereo tracker for Atari XL/XE
+# V039 stereo tracker for Atari XL/XE
 
 The native editor uses a custom ANTIC 4 font, grey panels and amber
 selection highlights. Its compact layout takes inspiration from
 [Chaos Music Composer](https://www.atarimania.com/games/atari-400-800-xl-xe-utilities-chaos-music-composer-37606/print?print=1).
-V038 keeps the V037 project format. The interface changes are confined
-to the native Atari editor.
+V039 keeps the V037 project format and moves native playback onto a
+four-interrupt PAL clock. Live edits are published as complete changes.
 
 ## Quick start with the kit
 
@@ -37,7 +37,7 @@ standalone music XEX files using the original v035 player.
 Build from the repository root with Python 3 and the cc65 toolchain
 (`ca65` and `ld65` on PATH). `make tracker-native` produces
 `build/v035-tracker-native.xex`. `make tracker-kit` also builds the
-offline exporter and packages everything in `build/tracker-v038.zip`.
+offline exporter and packages everything in `build/tracker-v039.zip`.
 
 ### Try a song
 
@@ -140,8 +140,8 @@ noise, kick, hat, arpeggio, bass and vibrato. Use **I / Shift+I** to
 select one. **Up / down** navigates the parameters, followed by the
 volume and pitch of each of eight steps. **Left / right** changes the
 highlighted value. The note keys audition the instrument on the selected
-channel when stopped. In playback, edits immediately affect every voice
-using the instrument. **Ctrl+C / Ctrl+V** copies a whole instrument.
+channel when stopped. During playback, each instrument edit takes effect
+for all voices using that instrument when the next packet is prepared. **Ctrl+C / Ctrl+V** copies a whole instrument.
 The pattern and instrument clipboards are independent.
 
 | Field | Effect |
@@ -160,7 +160,8 @@ XEX. In **Song**, choose a disk slot with **0–9**. The D indicator shows
 the selected slot. **Ctrl+S** replaces the file in that slot and **Ctrl+L**
 loads it. Slot 0 uses `D1:TRACKER.V35` and slots 1–9 use `TRACKER1.V35`
 through `TRACKER9.V35`. When there are unsaved edits, confirm a load
-with **Return**. A failed read leaves the current project in RAM.
+with **Return**. A failed read leaves the current project in RAM. Saving, loading or
+replacing a project stops the transport.
 
 The editor reads V035 (1,542 bytes) and V036 (3,446 bytes) files. Saving
 writes V037, so use another slot to keep older files. A V037 project
@@ -255,6 +256,27 @@ make all PYTHON=.venv/bin/python
 make check PYTHON=.venv/bin/python
 ```
 
+### PAL audio timing
+
+`tools/tracker/audio.inc` schedules three display list interrupts and
+one immediate vertical blank interrupt. The editor prepares each stereo
+packet one tick ahead. The interrupt writes each chip in a fixed order
+on consecutive scanlines and restores the interrupted memory bank and
+editor pointer before returning. The OS blank handler still runs.
+
+Pattern, order and instrument operations keep a read-only snapshot for
+the player until the edit finishes. Undo and redo retain a separate
+snapshot because they exchange bytes with the history page. New notes
+are latched at row boundaries. Envelope changes can affect held notes.
+
+Run the additional timing regression with Atari800 supporting stereo
+POKEY register recording and the Altirra OS. It uses a temporary folder,
+scripted key events and a copy of the kit's projects.
+
+```sh
+make check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
+```
+
 ## Native build verification
 
 Atari800 tests used PAL, stereo POKEY, Altirra OS, BASIC disabled and
@@ -266,11 +288,16 @@ All 59,833 stereo register samples from one uninterrupted pass of the
 full editable project on a 130XE matched its v035 player export on a
 1088XE. A separate six-voice test with maximum swing crossed both XE
 bank boundaries and matched all 1,496 samples. These comparisons cover
-the reconstructed project and its export. The editor polls VCOUNT, so
-long editing operations can affect timing. In a separate stress test,
-repeated pastes of identical pattern data put playback one tick behind
-an uninterrupted pass. For a final timing check, play from the beginning
-without editing. Physical hardware and DOS disk images remain unverified.
+the reconstructed project and its export.
+
+The live-edit regression measured 3,360 updates per voice on each of
+the three PAL models. With all six voices changing on every tick, each
+voice maintained a 78-scanline interval during pitch, instrument and
+order changes. Identical pastes, undo/redo and bank changes matched the
+unedited recording at scanline resolution. A full five-minute pass with
+1,650 scripted key events also matched all 59,833 stereo updates.
+
+Physical hardware, NTSC and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`2483bb9f71fdd682c9deb0b26b653cbcd277512792cff8714382e7b8c8000347`
+`2df1fc915dee1458235bf20e3e421eadb8ff39c954a2bdda4559b360b039ec28`

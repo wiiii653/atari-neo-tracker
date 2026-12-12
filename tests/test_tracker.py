@@ -139,6 +139,9 @@ class NativeTrackerTests(unittest.TestCase):
         for start, end, data in segments(self.xex):
             self.mem[start:end+1] = data
         self.mpu.pc = self.mem[0x2e0] | self.mem[0x2e1] << 8
+        # Stub the OS VBI tail (restore Y, X, A and return from NMI).
+        self.mem[0x222:0x224] = [0x00, 0xf0]
+        self.mem[0xf000:0xf006] = [0x68, 0xa8, 0x68, 0xaa, 0x68, 0x40]
         self.mem[0x350] = 255
         self.disk = b''
         self.filenames = []
@@ -146,6 +149,11 @@ class NativeTrackerTests(unittest.TestCase):
 
     def run_cpu(self, count):
         for _ in range(count):
+            if self.mpu.pc == 0xe45c:  # SETVBV
+                self.assertEqual(self.mpu.a, 6)
+                self.mem[0x222:0x224] = [self.mpu.y, self.mpu.x]
+                self.mpu.pc = self.mpu.stPopWord() + 1
+                continue
             if self.mpu.pc != 0xe456:
                 self.mpu.step()
                 continue
@@ -169,6 +177,29 @@ class NativeTrackerTests(unittest.TestCase):
                 if len(data) < size:
                     self.mpu.y = 136
             self.mpu.pc = self.mpu.stPopWord() + 1
+
+    def interrupt(self, tick):
+        """Enter the same DLI or immediate VBI vector used by the Atari OS."""
+        m = self.mpu
+        phase = tick % 4
+        self.assertEqual(self.mem[0xd40e], 0xc0)
+        self.mem[0xd40b] = (9, 48, 87, 126)[phase]
+        vector = 0x222 if phase == 3 else 0x200
+        registers = m.pc, m.sp, m.a, m.x, m.y
+        before = m.processorCycles
+        m.stPushWord(m.pc)
+        m.stPush(m.p)
+        m.p |= m.INTERRUPT
+        if phase == 3:
+            for reg in (m.a, m.x, m.y):
+                m.stPush(reg)
+        m.pc = self.mem[vector] + 256*self.mem[vector+1]
+        while m.sp != registers[1]:
+            m.step()
+            if m.processorCycles - before > 5500:
+                self.fail('Audio interrupt failed to return within its CPU budget')
+        self.assertEqual((m.pc, m.sp, m.a, m.x, m.y), registers)
+        return m.processorCycles - before
 
     def keys(self, *codes):
         for code in codes:
@@ -197,7 +228,7 @@ class NativeTrackerTests(unittest.TestCase):
             pc = dl
             while self.mem[pc] != 0x41:
                 self.assertLess(pc, dl+64)
-                if self.mem[pc] == 0x44:
+                if self.mem[pc] & 0x7f == 0x44:
                     addresses.append(self.mem[pc+1] + self.mem[pc+2]*256)
                 pc += 3 if self.mem[pc] & 64 else 1
             self.assertEqual(addresses, [base, 0x3028, base+120, base+800, 0x3000+920])
@@ -268,16 +299,81 @@ class NativeTrackerTests(unittest.TestCase):
         self.keys(*([0xab]*4))
         self.assertEqual(self.project(), changed)
 
+    def test_interrupted_xe_pattern_swap_is_atomic(self):
+        self.boot(XeMemory())
+        m = self.mem
+        # Copy C-3 at volume A, then loop D-3 at volume 9 in pattern 159.
+        self.keys(0x17, 0x92, 0x36, 0x8e, 0x38, 0x16, 0x0a)
+        bank = m.banks[1]
+        start = 63*192
+        self.assertEqual(bank[start:start+2], bytes([50, 9]))
+        for key, new, old_volume in [(0x90, 48, 9), (0x97, 50, 10), (0xab, 48, 9)]:
+            # Interrupt exactly between writing the note and its timbre.
+            m[0x2fc] = key
+            for _ in range(10000):
+                self.mpu.step()
+                if bank[start] == new:
+                    break
+            self.assertEqual(bank[start:start+2], bytes([new, old_volume]))
+            self.assertEqual(m[0xd301], 0xe7)
+            editor_state = m[0x80:0x88], m[0xd301]
+            m[0x2408:0x240a] = [15, 23]  # next render latches row zero
+            self.interrupt(3)
+            self.interrupt(0)
+            self.assertEqual((m[0x80:0x88], m[0xd301]), editor_state)
+            self.assertEqual(m[0xd203], 0xa0 | old_volume)
+            self.run_cpu(10000)
+            self.assertEqual(bank[start+1], 19 - old_volume)
+            m[0x2408:0x240a] = [15, 23]
+            self.interrupt(1)
+            self.interrupt(2)
+            self.assertEqual(m[0xd203], 0xa0 | (19 - old_volume))
+
+    def test_interrupt_during_patch_paste_uses_old_wave(self):
+        # Copy the noise instrument into the currently sounding pure tone.
+        self.keys(0x17, 0x0a, 0x2a, 0x0d, 0x0d, 0x92, 0x4d, 0x4d)
+        self.mem[0x2fc] = 0x90
+        for _ in range(5000):
+            self.mpu.step()
+            if self.mem[self.PROJECT+self.WAVES] == 1:
+                break
+        self.assertEqual(self.mem[self.PROJECT+self.WAVES], 1)
+        self.interrupt(1)
+        self.interrupt(2)
+        self.assertEqual(self.mem[0xd203], 0xaa)
+        self.run_cpu(5000)
+        self.interrupt(3)
+        self.interrupt(0)
+        self.assertEqual(self.mem[0xd203] & 0xf0, 0x80)
+
+    def test_interrupt_during_order_edit_uses_previous_order(self):
+        self.keys(0x17, 0x2f, 0x21)
+        self.mem[0x2fc] = 0x87  # change order entry 0 from pattern 0 to 1
+        for _ in range(5000):
+            self.mpu.step()
+            if self.mem[self.PROJECT+self.ORDER] == 1:
+                break
+        self.assertEqual(self.mem[self.PROJECT+self.ORDER], 1)
+        self.mem[0x2408:0x240a] = [15, 23]
+        self.interrupt(3)
+        self.interrupt(0)
+        self.assertEqual(self.mem[0xd203], 0xaa)
+        self.run_cpu(5000)
+        self.mem[0x2408:0x240a] = [15, 23]
+        self.interrupt(1)
+        self.interrupt(2)
+        self.assertEqual(self.mem[0xd203], 0)
+
     def test_last_position_tempo_and_solo(self):
         self.keys(0x36, 0x2c, 0x17, 0x68, 0x2f, 0x8e, 0x7f, 0x15, 0x3e, 0x61)
         song = self.project()
         self.assertEqual((song[5], song[self.ORDER+191]), (192, 31))
         self.assertEqual(song[self.TEMPO+3+15*192], 48)
         for i in range(24):
-            self.mem[0xd40b] = (i+1) % 4 * 39
+            self.interrupt(i)
             self.run_cpu(1600)
             self.assertEqual((self.mem[0xd203], self.mem[0xd213]), (0xaa, 0))
-        self.mem[0xd40b] = 39
+        self.interrupt(24)
         self.run_cpu(1600)
         self.assertEqual(self.mem[0xd203], 0)
 
@@ -365,7 +461,7 @@ class NativeTrackerTests(unittest.TestCase):
         self.keys(0x21)
         output = bytearray()
         for tick in range(32 * 24):
-            mem[0xd40b] = ((tick + 1) % 4) * 39
+            self.interrupt(tick)
             self.run_cpu(1500)
             output.extend(mem[0xd200:0xd209] + mem[0xd210:0xd219])
         self.assertEqual(output, self.compile(self.disk))

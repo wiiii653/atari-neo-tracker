@@ -1,5 +1,5 @@
 PYTHON ?= python3
-.PHONY: all tracker-kit tracker-native tracker check
+.PHONY: all tracker-kit tracker-native tracker check check-timing
 
 all: tracker-kit
 
@@ -14,3 +14,6 @@ tracker:
 
 check:
 	$(PYTHON) -m unittest discover -s tests -v
+
+check-timing: tracker-kit
+	$(PYTHON) tools/tracker/check_timing.py

@@ -495,7 +495,7 @@ draw_order:
     ldy #1
 @position:
     lda #0
-    cpx play_pos
+    cpx heard_pos
     bne :+
     lda playing
     cmp #1
@@ -857,7 +857,7 @@ header:
     lda playing
     cmp #1
     bne :+
-    ldx play_pos
+    ldx heard_pos
 :
     lda hundreds+1,x
     ora #$80
@@ -878,7 +878,7 @@ header:
     lda #13
     ldx playing
     beq :+
-    ldx play_pat
+    ldx heard_pat
     lda hex_hi,x
     sta SCR+97
     lda hex_lo,x
