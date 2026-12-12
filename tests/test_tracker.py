@@ -1,0 +1,339 @@
+"""Cross-check the offline tracker compiler against v035 and the Python codec."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from audit_music_banks import trace
+from build_audio_revision import DICTIONARY, decode, encode
+from extract_music import segments
+from tracker.build import build, template
+from tracker.build_native import build as build_native
+from py65.devices.mpu6502 import MPU
+
+
+class TrackerTests(unittest.TestCase):
+    def test_bundle_includes_player_without_original_banks(self):
+        html = build()
+        self.assertIn('const player = ' + json.dumps(template()), html)
+        self.assertEqual(sum(payload is None for _, payload in template()), 14)
+        self.assertNotIn('<script src=', html)
+        self.assertIn('function makeXex(', html)
+        self.assertIn('function makeGrid(', html)
+
+    def js(self, code):
+        if not shutil.which('node') or int(subprocess.check_output(
+                ['node', '-p', 'process.versions.node.split(".")[0]'])) < 18:
+            self.skipTest('Node 18+ required for tracker JavaScript tests')
+        script = (ROOT / 'tools/tracker/music.js').read_text()
+        script += '\nconst player = ' + json.dumps(template()) + ';\n' + code
+        return subprocess.check_output(['node', '--input-type=module'], input=script.encode())
+
+    def test_export_matches_codec_and_runs_original_player(self):
+        # Repeat enough bars to exercise bank switching. Include one silent
+        # pattern so the repeat counter must split runs longer than 127 ticks.
+        setup = """
+            const p = song(true);
+            p.patterns.push(blank());
+            p.order = [4, ...Array(8).fill(p.order).flat()];
+            p.title = 'Test';
+        """
+        raw = self.js(setup + 'process.stdout.write(packets(p));')
+        xex = self.js(setup + 'process.stdout.write(Buffer.from(await makeXex(p,player).arrayBuffer()));')
+        entries = list(segments(xex))
+        original = list(segments((ROOT / 'less-i-know-release-v035.xex').read_bytes()))
+        self.assertEqual([(a,b) for a,b,_ in entries], [(a,b) for a,b,_ in original])
+        for (addr, _, data), (_, _, old) in zip(entries, original):
+            if addr not in (*DICTIONARY, 0x8000, 0x24bd, 0x3100, 0x3400, 0x3c00):
+                self.assertEqual(data, old)
+        tables = {a: d for a, _, d in entries}
+        dictionary = [lo | mid << 8 | hi << 16 for lo, mid, hi in
+                      zip(*(tables[a] for a in DICTIONARY))]
+        banks = [d for a, _, d in entries if a == 0x8000]
+        stream = b''.join(banks)
+        packets = [raw[i:i+18] for i in range(0, len(raw), 18)]
+        self.assertEqual(decode(stream, dictionary), packets)
+        packed, expected = encode(packets)
+        self.assertGreater(len(packed), 16384)
+        self.assertEqual(expected, dictionary)
+        self.assertEqual(stream, packed.ljust(len(stream), b'\xff'))
+        self.assertEqual(trace(entries, banks)[0], len(packets))
+
+    def test_note_timing_and_limits(self):
+        self.js("""
+            import assert from 'node:assert/strict';
+            const p = song(false);
+            p.bpm = 120;
+            p.patterns[0][0][0] = [69,0,9,2];
+            p.patterns[0][1][5] = [69,0,6,1];
+            const data = packets(p);
+            assert.equal(data.length, Math.round(2*RATE)*18);
+            assert.equal(data[0]+256*data[2], Math.round(CLOCK/880)-7);
+            assert.equal(data[3], 0xa9);
+            assert.equal(data[8], 0x50);
+            assert.equal(data[17], 0x50);
+            assert.equal(data[16], 0);
+            assert.equal(data[tickAt(1,120)*18+16], 0xa6);
+            assert.equal(data[tickAt(2,120)*18+3], 0);
+            p.order = Array(151).fill(0);
+            assert.throws(() => packets(p), /5 minutes/);
+            p.order = [2];
+            assert.throws(() => validate(p), /Invalid/);
+            assert.throws(() => pack(Uint8Array.from({length: 18*15000}, (_,i) => i)), /banks/);
+        """)
+
+
+class XeMemory(list):
+    """Minimal 130XE CPU bank window for testing CIO and PORTB restoration."""
+
+    def __init__(self):
+        super().__init__([0] * 65536)
+        self[0xd301] = 255
+        self.banks = [bytearray(0x4000) for _ in range(4)]
+
+    def __getitem__(self, address):
+        if isinstance(address, int) and 0x4000 <= address < 0x8000:
+            port = super().__getitem__(0xd301)
+            if not port & 16:
+                return self.banks[port >> 2 & 3][address - 0x4000]
+        return super().__getitem__(address)
+
+    def __setitem__(self, address, value):
+        if isinstance(address, int) and 0x4000 <= address < 0x8000:
+            port = super().__getitem__(0xd301)
+            if not port & 16:
+                self.banks[port >> 2 & 3][address - 0x4000] = value
+                return
+        super().__setitem__(address, value)
+
+
+class NativeTrackerTests(unittest.TestCase):
+    js = TrackerTests.js
+    PROJECT = 0x4400
+    ORDER = 6 + 16 * 192
+    WAVES = ORDER + 192
+    SHAPES = WAVES + 64
+    TEMPO = SHAPES + 256
+    SIZE = TEMPO + 3 + 16 * 192
+
+    @classmethod
+    def setUpClass(cls):
+        for env, default in [('CA65', 'ca65'), ('LD65', 'ld65')]:
+            if not shutil.which(os.environ.get(env, default)):
+                raise unittest.SkipTest('cc65 required for the native tracker build')
+        cls.xex = build_native()
+
+    def setUp(self):
+        self.boot()
+
+    def boot(self, memory=None):
+        self.mpu = MPU(memory=memory)
+        self.mem = self.mpu.memory
+        for start, end, data in segments(self.xex):
+            self.mem[start:end+1] = data
+        self.mpu.pc = self.mem[0x2e0] | self.mem[0x2e1] << 8
+        self.mem[0x350] = 255
+        self.disk = b''
+        self.filenames = []
+        self.run_cpu(105000 if memory is not None else 65000)
+
+    def run_cpu(self, count):
+        for _ in range(count):
+            if self.mpu.pc != 0xe456:
+                self.mpu.step()
+                continue
+            # Emulate Atari DOS byte transfers, including a short second read.
+            if isinstance(self.mem, XeMemory):
+                self.assertEqual(self.mem[0xd301], 255)
+            command = self.mem[0x352]
+            addr = self.mem[0x354] | self.mem[0x355] << 8
+            size = self.mem[0x358] | self.mem[0x359] << 8
+            self.mpu.y = 1
+            if command == 3:
+                self.offset = 0
+                self.filenames.append(bytes(self.mem[addr:addr+20]).split(b"\x9b")[0])
+            elif command == 11:
+                self.disk = self.disk[:self.offset] + bytes(self.mem[addr:addr+size])
+                self.offset += size
+            elif command == 7:
+                data = self.disk[self.offset:self.offset+size]
+                self.mem[addr:addr+len(data)] = data
+                self.offset += len(data)
+                if len(data) < size:
+                    self.mpu.y = 136
+            self.mpu.pc = self.mpu.stPopWord() + 1
+
+    def keys(self, *codes):
+        for code in codes:
+            self.mem[0x2fc] = code
+            budget = 160000 if code in (0x80, 0x0c) else 6200
+            if isinstance(self.mem, XeMemory) and code in (0x80, 0xbe):
+                budget = 640000
+            self.run_cpu(budget)
+            self.assertEqual(self.mem[0x2fc], 255)
+
+    def project(self):
+        return bytes(self.mem[self.PROJECT:self.PROJECT+self.SIZE])
+
+    def test_legacy_and_invalid_loads(self):
+        self.keys(0x17, 0xbe)
+        original = self.disk
+        for bad in (original[:-1], bytes(1542), original[:self.ORDER] + bytes([32]) +
+                    original[self.ORDER+1:], original[:self.TEMPO-1] + bytes([25]) + original[self.TEMPO:]):
+            self.disk = bad
+            self.keys(0x80)
+            self.assertEqual(self.project(), original)
+        self.disk = b'V035' + original[4:1542]
+        self.keys(0x8e, 0x34, 0x80, 0x0c)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(self.compile(self.disk), self.compile(original))
+
+    def test_migrate_v036_and_cancel_dirty_load(self):
+        self.keys(0xba, 0x0c, 0x2a, 0x87, 0xbe)
+        original = self.disk
+        self.disk = b'V036' + original[4:self.ORDER+48] + original[self.WAVES:self.TEMPO]
+        self.keys(0x87, 0x80, 0x2e)
+        self.assertNotEqual(self.project(), original)
+        self.keys(0x80, 0x0c)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(self.compile(self.disk), self.compile(original))
+
+    def test_lane_operations_and_undo(self):
+        self.keys(0xa8, 0x17, 0x16, 0x52, 0x87, 0x50, 0x46)
+        self.assertEqual(self.project()[6:34:12], bytes([48, 0, 50]))
+        self.assertEqual(self.project()[8:36:12], bytes([49, 0, 51]))
+        self.keys(0x97, 0xab, *([0x8e]*4), 0x85)
+        self.assertEqual(self.project()[8:48:12], bytes([0, 49, 0, 51]))
+        self.keys(0x81, 0x97, 0x97)
+        self.assertEqual(self.project()[8:36:12], bytes([49, 0, 51]))
+        self.keys(0x4e, 0xab)  # a new edit discards redo
+        self.assertEqual(self.project()[8:36:12], bytes([48, 0, 50]))
+
+    def test_undo_across_views_and_history_wrap(self):
+        self.keys(*([0x17]*10), *([0x97]*9))
+        self.assertEqual(self.project()[6:198:12], bytes([48, 48] + [0]*14))
+        self.keys(*([0xab]*8))
+        notes = self.project()
+        self.keys(0x2a, 0x87, 0x2f, 0x3f, 0x15, 0x3e)
+        changed = self.project()
+        self.assertEqual(changed[self.TEMPO:self.TEMPO+3], bytes([128, 1, 32]))
+        self.keys(*([0x97]*4))
+        self.assertEqual(self.project(), notes)
+        self.keys(*([0xab]*4))
+        self.assertEqual(self.project(), changed)
+
+    def test_last_position_tempo_and_solo(self):
+        self.keys(0x36, 0x2c, 0x17, 0x68, 0x2f, 0x8e, 0x7f, 0x15, 0x3e, 0x61)
+        song = self.project()
+        self.assertEqual((song[5], song[self.ORDER+191]), (192, 31))
+        self.assertEqual(song[self.TEMPO+3+15*192], 48)
+        for i in range(24):
+            self.mem[0xd40b] = (i+1) % 4 * 39
+            self.run_cpu(1600)
+            self.assertEqual((self.mem[0xd203], self.mem[0xd213]), (0xaa, 0))
+        self.mem[0xd40b] = 39
+        self.run_cpu(1600)
+        self.assertEqual(self.mem[0xd203], 0)
+
+    def test_xe_bank_swap_and_failed_load(self):
+        self.boot(XeMemory())
+        self.keys(0x36, 0x17, 0x2f, 0x7f, 0xbe)
+        original = self.disk
+        self.assertEqual(len(original), 31241)
+        self.assertEqual((original[self.ORDER], original[-192]), (159, 48))
+        self.assertEqual(self.compile(original)[3], 0xaa)
+        self.keys(0x2e, 0x8e, 0x16, 0x80, 0x0c)
+        self.run_cpu(640000)
+        self.keys(0xbe)
+        self.assertEqual(self.disk, original)
+        # Fail only at the very last page, after overwriting the same
+        # pattern in the inactive bank. Saving must still use the old pair.
+        self.disk = original[:-192] + bytes([51]) + original[-191:-2] + bytes([4, 0])
+        self.keys(0x80, 0xbe)
+        self.assertEqual(self.disk, original)
+        self.boot()
+        self.disk = original
+        self.keys(0x80)
+        self.assertEqual(self.mem[0x2400+11], 15)
+        self.assertEqual(self.project()[self.TEMPO+2], 32)
+
+    def test_editable_example_and_file_slots(self):
+        self.keys(0xba, 0x0c, 0x2f, 0x1f, 0xbe)
+        self.assertEqual(self.disk[5], 4)
+        self.assertEqual(self.disk[self.ORDER:self.ORDER+4], bytes([0, 1, 0, 2]))
+        self.assertEqual(self.filenames[-1], b'D1:TRACKER1.V35')
+        self.keys(0x32, 0x0c, 0x17, 0xbe)
+        self.assertEqual(self.disk[6], 48)
+        self.assertEqual(self.filenames[-1], b'D1:TRACKER.V35')
+
+    def test_instrument_edit_and_preview(self):
+        self.keys(0x2a, 0x87, 0x8f, 0x87, 0x17)  # E, noise, slow fade, audition
+        self.assertEqual(self.mem[0xd203], 0x8a)
+        self.assertEqual(self.project()[6], 0)
+        self.keys(0x92, 0x4d, 0x90)  # copy instrument 0 to F
+        self.keys(0x87, 0x2e, 0x17, 0x8e, 0x0d, 0x38, 0x3f)  # assign 0 instead of F
+        project = self.project()
+        self.assertEqual(project[6:8], bytes([48, 9]))
+        self.assertEqual(project[self.WAVES+15], 1)
+        self.assertEqual(project[self.WAVES+16], 1)
+        self.assertEqual(project[self.WAVES+31], 2)
+
+    def test_pattern_copy_and_order_edit(self):
+        self.keys(0x17, 0x92, 0x37, 0x90, 0x8e, 0x16)  # copy 0 to 1, change C to D
+        self.keys(0x2f, 0x3f, 0x87, 0x3f)  # Q, repeat, next pattern, repeat
+        self.assertEqual(self.project()[self.ORDER:self.ORDER+3], bytes([0, 1, 1]))
+        self.keys(0x34, 0x0c, 0x8e, 0x12)  # delete last, open position 2, replace D
+        project = self.project()
+        self.assertEqual(project[5], 2)
+        self.assertEqual((project[6], project[198]), (48, 52))
+        self.keys(0xa3, 0x2e)  # W cancels new song
+        self.assertEqual(self.project(), project)
+        self.keys(0xa3, 0x0c)
+        self.assertEqual(self.project()[5:8], bytes([1, 0, 0]))
+
+    def compile(self, project):
+        setup = 'const project = Uint8Array.of(' + ','.join(map(str, project)) + ');'
+        return self.js(setup + 'process.stdout.write(nativePackets(project));')
+
+    def test_native_editor_disk_and_player_export(self):
+        mem = self.mem
+        self.assertEqual((mem[0xd208], mem[0xd218]), (0x50, 0x50))
+        self.keys(0x2c, 0x17)  # Tab, linked C-3
+        self.keys(0x8e, 0x87, 0x0d, 0x16)  # D-3, decay
+        self.keys(0x8e, 0x87, 0x0d, 0x12)  # E-3, noise
+        self.keys(0x86, 0x86, *([0x0e]*10))  # hold the first pair for 11 rows
+        self.keys(0x8f, 0x8f, 0x8f, 0x8f, 0x8f, 0x0c)  # row zero, pick instrument
+        self.keys(0x2a, 0x8f, 0x8f, 0x86, 0x8f, 0x87)  # two ticks, loop
+        self.keys(0x8f, 0x86, 0x8f, 0x87)  # first step level E, pitch +1
+        self.keys(0x2f, 0x3f, 0x8e, 0x87, 0xbe)  # order [1, 0], save
+        self.assertEqual(self.disk[:6], b'V037\x18\x02')
+        self.assertEqual(self.disk[6:18], bytes([48, 10, 50, 26, 52, 42] * 2))
+        self.assertEqual(self.disk[self.SHAPES:self.SHAPES+9], bytes([14] + [15]*7 + [13]))
+        self.keys(0x2e, 0x34)
+        self.assertEqual((mem[0x4406], mem[0x440c]), (0, 0))
+        self.keys(0x80, 0x0c)
+        self.assertEqual(self.project(), self.disk)
+
+        mem[0xd200:0xd208] = [0] * 8
+        mem[0xd210:0xd218] = [0] * 8
+        self.keys(0x21)
+        output = bytearray()
+        for tick in range(32 * 24):
+            mem[0xd40b] = ((tick + 1) % 4) * 39
+            self.run_cpu(1500)
+            output.extend(mem[0xd200:0xd209] + mem[0xd210:0xd219])
+        self.assertEqual(output, self.compile(self.disk))
+        setup = 'const project = Uint8Array.of(' + ','.join(map(str, self.disk)) + ');'
+        xex = self.js(setup + """
+            const xex = makePlayerXex(nativePackets(project), 'Native test', 125, player);
+            process.stdout.write(Buffer.from(await xex.arrayBuffer()));
+        """)
+        entries = list(segments(xex))
+        banks = [data for start, _, data in entries if start == 0x8000]
+        self.assertEqual(trace(entries, banks)[0], 32 * 24)

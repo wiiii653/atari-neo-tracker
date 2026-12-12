@@ -1,0 +1,100 @@
+:root {
+    color-scheme: dark;
+    --mint: #65efce;
+    --edge: #313842;
+    --dim: #9daaba;
+    --panel: #171d25;
+    --mono: 'DejaVu Sans Mono',monospace;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #0e1218; color: #e4e9f2; font: 14px system-ui,sans-serif }
+main { width: min(1250px,96%); margin: auto; padding-bottom: 14px }
+header,nav,section,.head,.pair,footer,.work,#chain { display:flex; align-items:center; gap:9px }
+header { min-height: 74px; color: var(--mint) }
+h1 { font: bold 23px var(--mono); letter-spacing:-1px; white-space:nowrap; margin:0 }
+h1 span { color: white }
+small,footer,label,strong { font: bold 11px var(--mono); letter-spacing:1px; color: var(--dim) }
+small { margin-left:12px }
+nav,.spacer { margin-left:auto }
+button,input,select {
+    color:#e7edf5; border:1px solid #394451; border-radius:6px; background:#242c37;
+    padding:8px 12px; font:600 13px system-ui; min-width:0;
+}
+button,select,input[type=range] { cursor:pointer }
+button:hover,select:hover { background:#374453 }
+button:disabled { opacity:.42; cursor:default }
+button.primary { background:var(--mint); color:#0e2021; border-color:transparent; padding-inline:18px }
+button.primary:hover { background:#98ffe6 }
+button[aria-pressed=true] { border-color:var(--mint); color:var(--mint); background:#183737 }
+section { border:1px solid var(--edge); background:var(--panel); border-radius:10px; padding:14px 17px }
+section+section,.work,.keyboard { margin-top:12px }
+.transport { gap:12px }
+.transport label { padding-right:16px; border-right:1px solid var(--edge) }
+.transport input,#time { font: bold 18px var(--mono); padding:0; border:none; background:none; display:block; margin-top:3px }
+#time { color:var(--mint) }
+#bpm { width:66px }
+.title { width: min(28%,315px) }
+#title { width:100%; text-overflow:ellipsis }
+#play { min-width:128px }
+#undo,#redo { font:20px/18px var(--mono) }
+.order { padding-block:10px }
+#chain { overflow:auto; flex:1; gap:5px; padding:2px }
+#chain button { font: bold 14px var(--mono); padding:8px 13px }
+#chain .playing { box-shadow:inset 0 -3px #ffae83 }
+.work { align-items:stretch; gap:12px }
+.grid {
+    flex:1; display:grid; overflow:auto; padding:0; gap:0; align-items:stretch;
+    grid-template-columns: 46px repeat(6,minmax(95px,1fr)); grid-template-rows:50px repeat(16, minmax(clamp(25px,3.55vh,40px),1fr));
+}
+.grid>* { display:flex; justify-content:center; align-items:center; border-radius:0; border:none;
+    background:transparent; font:14px var(--mono); padding:0; color:var(--dim) }
+.grid button { border-left:1px solid #303743; color:var(--ink) }
+.grid .channel { flex-direction:column; gap:5px; font:bold 13px var(--mono); background:#212834 }
+.channel small { font-size:10px; margin:0; letter-spacing:0 }
+.channel.muted,.muted span { opacity:.38 }
+.grid .beat { background:#212935 }
+.grid .now { background:#394452; box-shadow:inset 0 1px #718493 }
+.grid .cursor { background:#2f3945; box-shadow:inset 0 0 0 2px var(--ink) }
+.grid .cursor.now { background:#505d69 }
+.grid button:hover { background:#354151 }
+.grid i { font-style:normal; color:#abb9c9; margin-left:9px; font-size:12px }
+.grid .dots { color:#465462 }
+aside { width:224px }
+aside section { display:block }
+.head,footer { justify-content:space-between }
+.head { border-bottom:1px solid var(--edge); padding-bottom:12px; margin-bottom:17px }
+#pitch { font:bold 17px var(--mono) }
+aside label { display:block; margin-bottom:15px }
+aside output { float:right; color:var(--mint) }
+aside select,aside input { width:100%; margin:7px 0 0; accent-color:var(--mint) }
+.pair>* { flex:1 }
+p { color:var(--dim); line-height:1.55; font-size:13px; margin:6px 0 0 }
+b { color:#d5dde6; font: bold 13px var(--mono) }
+.keyboard { gap:25px }
+#piano { position:relative; flex:1; height:78px; display:flex; gap:3px; user-select:none }
+#piano button { flex:1; padding:0 0 6px; display:flex; align-items:end; justify-content:center; border:0;
+    background:#d7e0e8; color:#425060; border-radius:4px; font:bold 13px var(--mono) }
+#piano .black { background:#202733; color:#ced9e7; position:absolute; width:7.5%; height:61%; transform:translateX(-50%) }
+#piano button:hover,#piano button.active { background:var(--mint); color:#0a2728 }
+footer { margin-top:14px; letter-spacing:.3px; font-weight:normal }
+#status { color:var(--mint) }
+@media(max-width:1050px) {
+    header small {display:none}
+    .work { flex-direction:column }
+    aside { width:100% }
+    aside section { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+    .head,aside label { margin:0; padding:0; border:0 }
+    aside label { max-width:110px }
+    .help {display:none}
+}
+@media(max-width:780px) {
+    header,.transport,.order,footer,nav { flex-wrap:wrap; gap:5px }
+    header {padding-block:12px}
+    nav {margin-left:0}
+    .title {width:45%}
+    #chain {flex-basis:75%}
+    button,select {padding:8px}
+    .grid { width:100% }
+    .keyboard { display:block }
+    #piano {margin-top:8px}
+}

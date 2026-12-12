@@ -1,0 +1,462 @@
+.macro cio_buffer location, length
+    ldx #$10
+    lda #<(location)
+    sta IOCB+4,x
+    lda #>(location)
+    sta IOCB+5,x
+    lda #<(length)
+    sta IOCB+8,x
+    lda #>(length)
+    sta IOCB+9,x
+.endmacro
+
+.macro check_cells location, pages
+    lda #<(location)
+    sta data_ptr
+    lda #>(location)
+    sta data_ptr+1
+    ldx #pages
+    jsr validate_cells
+.endmacro
+
+; Four XE banks form two pairs. All OS calls, display DMA, state and
+; editor code live outside the banked window. Always restore the OS bank.
+restore_port:
+    lda base_port
+    sta PORTB
+    rts
+
+detect_xe:
+    lda PORTB
+    sta base_port
+    lda #32
+    sta max_patterns
+    ; Check for aliases, restoring the probe bytes on every model.
+    lda BANK_CELLS
+    pha
+    ldx #3
+@mark:
+    lda bank_ports,x
+    sta PORTB
+    lda BANK_CELLS
+    pha
+    stx BANK_CELLS
+    dex
+    bpl @mark
+    jsr restore_port
+    lda #$ff
+    sta BANK_CELLS
+    ldy #160
+    ldx #0
+@restore:
+    lda bank_ports,x
+    sta PORTB
+    cpx BANK_CELLS
+    beq :+
+    ldy #32
+:
+    pla
+    sta BANK_CELLS
+    inx
+    cpx #4
+    bne @restore
+    jsr restore_port
+    pla
+    sta BANK_CELLS
+    sty max_patterns
+    rts
+bank_ports: .byte $e3,$e7,$eb,$ef
+
+activate_patterns:
+    lda CAPACITY
+    cmp #160
+    bne @blank
+    lda staged_pair
+    sta bank_pair
+    rts
+@blank:
+    lda max_patterns
+    cmp #160
+    jne @done
+    ldx #1
+@bank:
+    lda bank_ports,x
+    eor bank_pair
+    sta PORTB
+    lda #0
+    tay
+@clear:
+.repeat BANK_BYTES / 256, page
+    sta BANK_CELLS+page*256,y
+.endrepeat
+    iny
+    jne @clear
+    dex
+    jpl @bank
+    jmp restore_port
+@done:
+    rts
+
+; V037 starts with the same 1542 bytes as V035 except for the signature.
+; V036's 48 order entries are expanded before validation.
+load:
+    lda dirty
+    beq load_confirmed
+    lda #3
+    sta new_pending
+    lda #17
+    sta status
+    rts
+load_confirmed:
+    lda #4
+    bne disk
+save:
+    lda #8
+disk:
+    pha
+    jsr stop
+    lda #0
+    sta new_pending
+    pla
+    sta io_command
+    ldx #$10
+    lda IOCB,x
+    cmp #$ff
+    jne disk_error
+    lda #<filename
+    sta IOCB+4,x
+    lda #>filename
+    sta IOCB+5,x
+    lda io_command
+    sta IOCB+10,x
+    lda #0
+    sta IOCB+11,x
+    lda #3
+    sta IOCB+2,x
+    jsr CIOV
+    tya
+    jmi disk_error
+    lda io_command
+    cmp #4
+    beq @read
+    lda bank_pair
+    sta staged_pair
+    lda CAPACITY
+    sta disk_capacity
+    cio_buffer PROJECT, SIZE
+    lda #11
+    jsr transfer
+    jmp @extended
+@read:
+    jsr read_base
+@extended:
+    cpy #1
+    bne @close
+    lda disk_capacity
+    cmp #160
+    bne @close
+    jsr transfer_banks
+@close:
+    sty io_result
+    jsr restore_port
+    ldx #$10
+    lda #12
+    sta IOCB+2,x
+    jsr CIOV
+    tya
+    bmi disk_error
+    lda io_result
+    cmp #1
+    bne @failed
+    lda io_command
+    cmp #4
+    beq @commit
+    lda #0
+    sta dirty
+    lda #3
+    bne disk_done
+@failed:
+    cmp #6
+    beq disk_done
+    cmp #15
+    beq disk_done
+    bne disk_error
+@commit:
+    jsr commit
+    lda #4
+    bne disk_done
+transfer:
+    ldx #$10
+    sta IOCB+2,x
+    jmp CIOV
+disk_error:
+    lda #5
+disk_done:
+    sta status
+    jmp init_sound
+
+read_base:
+    jsr defaults
+    cio_buffer STAGING, OLD_SIZE
+    lda #7
+    jsr transfer
+    tya
+    jmi @return
+    ldx #2
+@signature:
+    lda STAGING,x
+    cmp signature,x
+    jne invalid
+    dex
+    bpl @signature
+    lda STAGING+3
+    sta disk_version
+    cmp #'5'
+    beq @legacy
+    cmp #'6'
+    beq @v36
+    cmp #'7'
+    jne invalid
+    cio_buffer STAGING+OLD_SIZE, SIZE-OLD_SIZE
+    lda #7
+    jsr transfer
+    tya
+    bmi @return
+    jmp validate
+@v36:
+    cio_buffer STAGING+OLD_SIZE, V36_SIZE-OLD_SIZE
+    lda #7
+    jsr transfer
+    tya
+    bmi @return
+    ; Move the 320 patch bytes backwards across the enlarged order.
+    ldx #63
+@tail:
+    lda STAGING+V36_SIZE-64,x
+    sta STAGING+WAVES-PROJECT+256,x
+    dex
+    bpl @tail
+    ldx #0
+@body:
+    dex
+    lda STAGING+V36_SIZE-320,x
+    sta STAGING+WAVES-PROJECT,x
+    cpx #0
+    bne @body
+    ldx #48
+@fill:
+    txa
+    and #15
+    sta STAGING+ORDER-PROJECT,x
+    inx
+    cpx #192
+    bne @fill
+@legacy:
+    lda #'7'
+    sta STAGING+3
+    jmp validate
+@return:
+    rts
+
+invalid:
+    ldy #6
+    rts
+
+validate:
+    lda STAGING+4
+    cmp #12
+    bcc invalid
+    cmp #76
+    bcs invalid
+    lda STAGING+5
+    beq invalid
+    cmp #193
+    bcs invalid
+    ldx disk_version
+    cpx #'7'
+    beq @modern
+    cmp #49
+    bcs invalid
+    cpx #'6'
+    beq @modern
+    cmp #9
+    bcs invalid
+@modern:
+    lda STAGING+BPM-PROJECT
+    beq :+
+    cmp #40
+    bcc invalid
+    cmp #251
+    bcs invalid
+:
+    lda STAGING+SWING-PROJECT
+    cmp #7
+    bcs invalid
+    lda STAGING+CAPACITY-PROJECT
+    cmp #32
+    beq @capacity
+    cmp #160
+    bne invalid
+    cmp max_patterns
+    beq @capacity
+    ldy #15
+    rts
+@capacity:
+    sta disk_capacity
+    ldx #0
+@order:
+    lda STAGING+ORDER-PROJECT,x
+    cmp disk_capacity
+    jcs invalid
+    ldy disk_version
+    cpy #'7'
+    beq :+
+    cmp #16
+    jcs invalid
+:
+    inx
+    cpx #192
+    bne @order
+    ldx #15
+@params:
+    lda STAGING+WAVES-PROJECT,x
+    cmp #8
+    jcs invalid
+    lda STAGING+FADES-PROJECT,x
+    cmp #3
+    jcs invalid
+    lda STAGING+RATES-PROJECT,x
+    cmp #4
+    jcs invalid
+    lda STAGING+LOOPS-PROJECT,x
+    cmp #2
+    jcs invalid
+    dex
+    bpl @params
+    ldx #0
+@shapes:
+    txa
+    and #8
+    tay
+    lda STAGING+SHAPES-PROJECT,x
+    cmp shape_limits,y
+    jcs invalid
+    inx
+    bne @shapes
+    lda bank_pair
+    eor #8
+    sta staged_pair
+    check_cells STAGING+6, 12
+    cpy #1
+    bne :+
+    check_cells STAGING+EXTRA-PROJECT, 12
+:
+    rts
+
+validate_cells:
+    ldy #0
+@pair:
+    lda (data_ptr),y
+    beq @next
+    cmp #1
+    bne @note
+    lda disk_version
+    cmp #'5'
+    jeq invalid
+    jmp @next
+@note:
+    cmp #24
+    jcc invalid
+    cmp #96
+    jcs invalid
+    iny
+    lda disk_version
+    cmp #'5'
+    bne :+
+    lda (data_ptr),y
+    cmp #$30
+    jcs invalid
+:
+    lda (data_ptr),y
+    and #15
+    jeq invalid
+    dey
+@next:
+    iny
+    iny
+    bne @pair
+    inc data_ptr+1
+    dex
+    bne @pair
+    ldy #1
+    rts
+
+; Copy through a small base-RAM buffer. DOS, including SIO callbacks, sees
+; the normal PORTB value even when an I/O request fails.
+transfer_banks:
+    lda #0
+    sta bank_index
+@bank:
+    lda #>BANK_CELLS
+    sta bank_page
+@chunk:
+    lda io_command
+    cmp #4
+    beq @read
+    jsr exchange_page
+@read:
+    cio_buffer DISK_BUFFER, 256
+    lda #11
+    ldx io_command
+    cpx #4
+    bne :+
+    lda #7
+:
+    jsr transfer
+    tya
+    bmi @return
+    lda io_command
+    cmp #4
+    bne @next
+    check_cells DISK_BUFFER, 1
+    cpy #1
+    bne @return
+    jsr exchange_page
+@next:
+    inc bank_page
+    lda bank_page
+    cmp #>(BANK_CELLS+BANK_BYTES)
+    bcc @chunk
+    inc bank_index
+    lda bank_index
+    cmp #2
+    bcc @bank
+    ldy #1
+@return:
+    rts
+
+exchange_page:
+    lda #0
+    sta data_ptr
+    lda bank_page
+    sta data_ptr+1
+    ldx bank_index
+    lda bank_ports,x
+    eor staged_pair
+    sta PORTB
+    ldy #0
+    lda io_command
+    cmp #4
+    beq @load
+@save:
+    lda (data_ptr),y
+    sta DISK_BUFFER,y
+    iny
+    bne @save
+    jmp restore_port
+@load:
+    lda DISK_BUFFER,y
+    sta (data_ptr),y
+    iny
+    bne @load
+    jmp restore_port
