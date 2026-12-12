@@ -65,7 +65,7 @@ $('native-file').onchange = async () => {
         if (![1542, v36Size, nativeSize, extendedSize].includes(file.size)) throw Error('Invalid native project');
         const project = new Uint8Array(await file.arrayBuffer());
         const data = nativePackets(project);
-        const title = file.name.replace(/\.v35$/i, '').slice(0,32);
+        const title = file.name.replace(/\.(ant|v35)$/i, '').slice(0,32);
         download(makePlayerXex(data, title, project[nativeTempo] || Math.round(RATE * 15 / project[4]), player), '.xex', title);
         statusText('Native project exported with the v035 player');
     } catch (e) { statusText(e.message); }

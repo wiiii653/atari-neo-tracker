@@ -72,6 +72,15 @@ def tables():
     for name, divisor in [('hex_hi', 16), ('hex_lo', 1)]:
         tables[name] = [ord(f'{n // divisor % 16:X}') - 32 for n in range(160)]
     tables.update(ui.tables())
+    # Atari OS CH codes indexed without the Shift bit. Zero rejects
+    # punctuation and control keys rather than exposing DOS wildcards.
+    tables['name_keys'] = [0] * 64
+    for c, code in zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', (
+        0x3f, 0x15, 0x12, 0x3a, 0x2a, 0x38, 0x3d, 0x39, 0x0d, 0x01,
+        0x05, 0x00, 0x25, 0x23, 0x08, 0x0a, 0x2f, 0x28, 0x3e, 0x2d,
+        0x0b, 0x10, 0x2e, 0x16, 0x2b, 0x17, 0x32, 0x1f, 0x1e, 0x1a,
+        0x18, 0x1d, 0x1b, 0x33, 0x35, 0x30)):
+        tables['name_keys'][code] = ord(c)
     for joined, name in ((True, 'joined'), (False, 'short'), (False, 'noise')):
         maximum = 65535 if joined else 255
         divisors = []

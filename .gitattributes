@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.V35 binary
+*.ANT binary
 *.xex binary
 *.png binary
 *.zip binary

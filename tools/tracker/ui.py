@@ -97,13 +97,13 @@ class Panel:
     def __init__(self, active):
         self.data = bytearray(960)
         self.put(0, 0, [BRIGHT+LOGO, BRIGHT+LOGO2])
-        self.put(0, 3, 'V039', True)
+        self.put(0, 3, 'V040', True)
         for tab, (x, label) in enumerate([(16, 'W PATTERN'), (8, 'Q SONG'),
                                           (27, 'E INST'), (34, '/ HELP')]):
             self.put(0, x, list(map(cap, label)) if active == tab else label)
         self.put(1, 1, 'PAT 00   INS 0  VOL 0  OCT 0  STEP 0')
         self.put(2, 1, 'POS 001/001  AT -- BPM128  SW 0   D0')
-        self.put(23, 18, 'U0 R0   BANK 00-00')
+        self.put(23, 18, 'U0 R0')
         for y in range(3, 20):
             self.put(y, 0, [LEFT])
             self.put(y, 39, [RIGHT])
@@ -168,7 +168,7 @@ def screens():
         (3, 22, 'SONG', ['L END  A REPEAT', 'SH A SET PAT', 'BS REMOVE',
           'ENTER OPEN PAT', '<> JUMP 16', '0-9 DISK SLOT']),
         (11, 22, 'EDIT + DISK', ['^Z/Y UNDO/REDO', '^C/V COPY/PASTE', 'SH I PREV INST',
-          '^S OVERWRITE', '^L LOAD', '^N NEW', '^D EXAMPLE', '* UNSAVED']),
+          '^S SAVE AS', '^L LOAD FILE', '^N NEW', '^D EXAMPLE', '* UNSAVED']),
     ]:
         help_screen.put(y, x, list(map(cap, title)))
         for i, line in enumerate(rows):

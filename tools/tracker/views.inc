@@ -35,9 +35,6 @@ example_song:
     rts
 
 confirm_new:
-    lda new_pending
-    cmp #3
-    jeq load_confirmed
     jsr stop
     jsr defaults
     lda new_pending
@@ -235,25 +232,6 @@ song_key:
     lda ORDER,x
     sta pat
     jmp pattern_view
-
-select_slot:
-    stx slot
-    txa
-    beq @default
-    ora #$30
-    sta suffix
-    lda #1
-@default:
-    tay
-    ldx #0
-@copy:
-    lda extension,x
-    sta suffix,y
-    iny
-    inx
-    cpx #5
-    bne @copy
-    rts
 
 repeat_position:
     ldx PROJECT+5
@@ -755,8 +733,14 @@ header:
     ora #$80
     sta SCR+111
     lda slot
+    cmp #10
+    bcc :+
+    lda #$8d
+    bne @slot
+:
     ora #16
     ora #$80
+@slot:
     sta SCR+116
     lda dirty
     beq :+
@@ -773,11 +757,28 @@ header:
     lda #$a6
 :
     sta SCR+79
-    ldx max_patterns
-    lda hex_hi-1,x
-    sta SCR+954
-    lda hex_lo-1,x
-    sta SCR+955
+    ; The file field occupies the final 15 columns of the status strip.
+    ldx #0
+@filename:
+    lda filename,x
+    cmp #$9b
+    beq @pad
+    sec
+    sbc #32
+    sta SCR+945,x
+    inx
+    bne @filename
+@pad:
+    lda #0
+@space:
+    cpx #15
+    bcs @meters
+    sta SCR+945,x
+    inx
+    bne @space
+@meters:
+    lda file_mode
+    bne @status
     ; Two character rows hold six 16-level VU meters. The footer follows
     ; the view except on Help, where the space is used for the key legend.
     lda view

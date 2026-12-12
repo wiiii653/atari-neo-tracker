@@ -5,7 +5,7 @@ This is a standalone repository. The native source lives in
 the 1 KiB font, four editor panels and display tables.
 `assets/player/less-i-know-release-v035.xex` supplies the original stereo player.
 The offline exporter removes its music banks when preparing the template.
-The editable example in `examples/the-less-i-know-the-better/TRACKER.V35` is separate.
+The editable example in `examples/the-less-i-know-the-better/TRACKER.ANT` is separate.
 
 ## Build from source
 
@@ -25,16 +25,17 @@ make check PYTHON=.venv/bin/python
 | --- | --- |
 | `make tracker-native` | `build/v035-tracker-native.xex` |
 | `make tracker` | `build/v035-tracker.html` |
-| `make all` | Both editors and `build/tracker-v039.zip` |
+| `make all` | Both editors and `build/tracker-v040.zip` |
 | `make check` | Native editing, memory, interrupt and export tests |
 | `make check-timing` | Atari800 stereo recording comparisons |
 
-The native app version is V039. V037 identifies the editable file layout,
-and v035 identifies the original playback engine. The file names preserve
-these distinctions for compatibility with existing projects and tools.
+The native app version is V040. The [ANT format specification](ANT-FORMAT.md)
+describes the V037 project layout. The original playback engine is v035.
+The Atari filename prompt lives in `tools/tracker/filenames.inc`, disk I/O
+and validation in `projects.inc`, and the browser reader in `music.js`.
 
 For a new build, test the ZIP in an empty folder. Load the example, make a
-change in each editor and save to a spare slot. Check the saved song after
+change in each editor and save under a new name. Check the saved song after
 a reload. For hardware reports include the XEX SHA-256, machine model,
 memory expansion, video standard, OS, storage device and stereo setup.
 
@@ -66,11 +67,11 @@ a writable host directory on D1. The 130XE and 1088XE loaded and saved
 the full 160-pattern arrangement byte for byte. The 64 KiB 800XL did
 the same with the 32-pattern excerpt.
 
-All 59,833 stereo register samples from one uninterrupted pass of the
-full editable project on a 130XE matched its v035 player export on a
-1088XE. A separate six-voice test with maximum swing crossed both XE
-bank boundaries and matched all 1,496 samples. These comparisons cover
-the reconstructed project and its export.
+On an emulated 130XE, an older `TRACKER.V35` loaded by automatic
+fallback and saved as `IMPALA.ANT` with identical bytes. On an emulated
+800XL, the minimal writer from the specification produced a working
+`TONE.ANT`. Its exported register stream matched the specified 50 ticks
+of A4 followed by 350 ticks of silence.
 
 The live-edit regression measured 3,360 updates per voice on each of
 the three PAL models. With all six voices changing on every tick, each
@@ -82,4 +83,4 @@ unedited recording at scanline resolution. A full five-minute pass with
 Physical hardware, NTSC and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`4223dec5aaa7353aef29eeab96b4cd705278bb42a2001d35a40227c99db2e26b`
+`e64df3b49ba2a161793b366a716873a9cb73f3381d31dbb4424aed4324e0e041`

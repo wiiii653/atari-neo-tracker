@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v039.zip'
+KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v040.zip'
 LINES = 312
 PERIOD = 78
 FRAME_BYTES = LINES * 18
@@ -37,7 +37,7 @@ def fixture(song, expanded):
 def record(work, model, commands, frames=FRAMES, interval=1):
     # Atari800 key replay requires a checksum field. The oracle here is the
     # actual stereo trace, independent of the emulator's screen palette.
-    events = {100: 0x80, 295: 0x92, 320: 0x90, PLAY: 0x21}  # load, copy, paste, play
+    events = {100: 0x80, 112: 0x0c, 295: 0x92, 320: 0x90, PLAY: 0x21}  # load, copy, paste, play
     events.update(commands)
     keys = {t+i: code for t, code in events.items() for i in range(3)}
     (work / 'keys').write_text('Atari800 event recording, version: 1\n0\n' + ''.join(
@@ -97,9 +97,9 @@ def verify(work, model):
 
 def check_full_song(work, project):
     """Compare a full banked song under edit load to the offline compiler."""
-    (work / 'TRACKER.V35').write_bytes(project)
+    (work / 'TRACKER.ANT').write_bytes(project)
     script = Path(__file__).with_name('music.js').read_text() + """
-        const input = require('node:fs').readFileSync('TRACKER.V35');
+        const input = require('node:fs').readFileSync('TRACKER.ANT');
         process.stdout.write(nativePackets(input));
     """
     expected = subprocess.check_output(['node', '-'], input=script.encode(), cwd=work)
@@ -125,10 +125,10 @@ def main():
         (work / 'TRACKER.XEX').write_bytes(kit.read('TRACKER.XEX'))
         for model in ('-xl', '-xe', '-1088xe'):
             expanded = model != '-xl'
-            name = 'TRACKER.V35' if expanded else 'TRACKER1.V35'
-            (work / 'TRACKER.V35').write_bytes(fixture(bytearray(kit.read(name)), expanded))
+            name = 'TRACKER.ANT' if expanded else 'TRACKER1.ANT'
+            (work / 'TRACKER.ANT').write_bytes(fixture(bytearray(kit.read(name)), expanded))
             verify(work, model)
-        check_full_song(work, kit.read('TRACKER.V35'))
+        check_full_song(work, kit.read('TRACKER.ANT'))
 
 
 if __name__ == '__main__':

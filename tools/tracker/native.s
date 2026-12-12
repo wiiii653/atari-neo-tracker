@@ -213,7 +213,8 @@ body_page: .byte >SCR
     .word INST_SCR+960
     .byte $4e
     .word SCR+960
-    .byte $44,<(SCR+800)
+    .byte $44
+footer_lo: .byte <(SCR+800)
 footer_page: .byte >(SCR+800)
     .byte 4,4
     .byte $4e
@@ -694,6 +695,8 @@ row_address:
     rts
 
 key:
+    lda file_mode
+    jne file_key
     cpy #$26                       ; / opens the keyboard reference
     bne :+
     lda #0
@@ -1269,6 +1272,7 @@ draw:
 .include "views.inc"
 .include "editing.inc"
 
+.include "filenames.inc"
 .include "projects.inc"
 
 commit:
@@ -1310,9 +1314,6 @@ commit:
     rts
 
 signature: .byte "V037"
-filename: .byte "D1:TRACKER"
-suffix: .byte ".V35",$9b,$9b
-extension: .byte ".V35",$9b
 shape_limits: .byte 16,0,0,0,0,0,0,0,25
 distortions: .byte $a0,$80,$c0,$20,$40,$60,$e0,$00
 digits: .byte $32,$1f,$1e,$1a,$18,$1d,$1b,$33,$35,$30
@@ -1327,7 +1328,7 @@ vu_offset: .byte 30,31,32,35,36,37
 status_offsets: .byte stopped-status_text, song_text-status_text, loop_text-status_text
     .byte saved-status_text, loaded-status_text, disk_failed-status_text, invalid_file-status_text
     .byte copied-status_text, pasted-status_text, fresh-status_text, confirm_text-status_text, example_text-status_text
-    .byte undone-status_text, redone-status_text, empty_text-status_text, xe_text-status_text, range_text-status_text, load_text-status_text
+    .byte undone-status_text, redone-status_text, empty_text-status_text, xe_text-status_text, range_text-status_text, legacy_text-status_text
 status_text:
 stopped: .asciiz "READY"
 song_text: .asciiz "SONG"
@@ -1346,7 +1347,7 @@ redone: .asciiz "REDO"
 empty_text: .asciiz "NO HISTORY"
 xe_text: .asciiz "NEEDS 130XE"
 range_text: .asciiz "PITCH LIMIT"
-load_text: .asciiz "ENTER TO LOAD"
+legacy_text: .asciiz "LOADED V35"
 voice_bit: .byte 1,2,4,8,16,32
 
 ; Address tables keep the playback path independent of pattern count.

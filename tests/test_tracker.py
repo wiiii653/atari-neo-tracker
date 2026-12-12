@@ -28,6 +28,7 @@ class TrackerTests(unittest.TestCase):
         self.assertNotIn('<script src=', html)
         self.assertIn('function makeXex(', html)
         self.assertIn('function makeGrid(', html)
+        self.assertIn('accept=".ant,.v35"', html)
 
     def js(self, code):
         if not shutil.which('node') or int(subprocess.check_output(
@@ -39,8 +40,8 @@ class TrackerTests(unittest.TestCase):
 
     def test_tame_impala_examples(self):
         files = projects()
-        full = files['TRACKER.V35']
-        short = files['TRACKER1.V35']
+        full = files['TRACKER.ANT']
+        short = files['TRACKER1.ANT']
         self.assertEqual((len(full), len(short)), (31241, 6665))
         for song, length in [(full, 160), (short, 32)]:
             self.assertEqual(song[:4], b'V037')
@@ -173,9 +174,19 @@ class NativeTrackerTests(unittest.TestCase):
         self.mem[0x222:0x224] = [0x00, 0xf0]
         self.mem[0xf000:0xf006] = [0x68, 0xa8, 0x68, 0xaa, 0x68, 0x40]
         self.mem[0x350] = 255
-        self.disk = b''
+        self.files = {}
+        self.path = b'D1:TRACKER.ANT'
+        self.open_errors = {}
         self.filenames = []
         self.run_cpu(105000 if memory is not None else 65000)
+
+    @property
+    def disk(self):
+        return self.files[self.path]
+
+    @disk.setter
+    def disk(self, value):
+        self.files[self.path] = value
 
     def run_cpu(self, count):
         for _ in range(count):
@@ -196,7 +207,19 @@ class NativeTrackerTests(unittest.TestCase):
             self.mpu.y = 1
             if command == 3:
                 self.offset = 0
-                self.filenames.append(bytes(self.mem[addr:addr+20]).split(b"\x9b")[0])
+                self.assertEqual(self.mem[0x350], 255)
+                self.mem[0x350] = 15  # even a failed OPEN can claim the IOCB
+                self.path = bytes(self.mem[addr:addr+20]).split(b"\x9b")[0]
+                self.filenames.append(self.path)
+                if self.path in self.open_errors:
+                    self.mpu.y = self.open_errors[self.path]
+                elif self.mem[0x35a] == 8:
+                    self.assertTrue(self.path.endswith(b'.ANT'))
+                    self.disk = b''
+                elif self.path not in self.files:
+                    self.mpu.y = 170
+            elif command == 12:
+                self.mem[0x350] = 255
             elif command == 11:
                 self.disk = self.disk[:self.offset] + bytes(self.mem[addr:addr+size])
                 self.offset += size
@@ -234,8 +257,8 @@ class NativeTrackerTests(unittest.TestCase):
     def keys(self, *codes):
         for code in codes:
             self.mem[0x2fc] = code
-            budget = 160000 if code in (0x80, 0x0c) else 6200
-            if isinstance(self.mem, XeMemory) and code in (0x80, 0xbe):
+            budget = 160000 if code in (0x2b, 0x0c) else 6200
+            if isinstance(self.mem, XeMemory) and code in (0x2b, 0x0c):
                 budget = 640000
             self.run_cpu(budget)
             self.assertEqual(self.mem[0x2fc], 255)
@@ -282,26 +305,87 @@ class NativeTrackerTests(unittest.TestCase):
         self.assertEqual(self.mem[graph], ui.DOT)
         self.assertEqual(self.mem[graph+2], (ui.LEVEL+3) | ui.BRIGHT)
 
+    def current_file(self):
+        self.run_cpu(18000)
+        return bytes(c + 32 for c in self.mem[0x3000+945:0x3000+960]).rstrip()
+
+    def test_custom_name_editing_and_overwrite(self):
+        # Ignore a leading digit, accept shifted A, backspace B, enforce 8.3.
+        self.keys(0x17, 0xbe, 0x1e, 0x7f, 0x15, 0x34, *([0x1f]*7), 0x12, 0x0c)
+        path = b'D1:A1111111.ANT'
+        self.assertEqual(self.filenames, [path, path])
+        original = self.files[path]
+        self.assertEqual(self.current_file(), path)
+        self.keys(0x16, 0xbe, 0x12, 0x1c)  # cancel Save As
+        self.assertEqual(self.current_file(), path)
+        self.assertNotEqual(self.project(), original)
+        self.keys(0xbe, 0x0c, 0xab, 0x23)  # Ctrl+Y must not confirm
+        self.assertEqual(self.files[path], original)
+        self.keys(0xbe, 0x0c, 0x2b)
+        self.assertEqual(self.files[path], self.project())
+        self.assertNotEqual(self.files[path], original)
+        self.keys(0xbe, 0x12, 0x34, 0x0c, 0x15, 0x22, 0x3f, 0x23, 0x2d, 0x0c)
+        self.assertEqual(self.current_file(), b'D1:B.ANT')
+        self.assertEqual(self.disk, self.files[path])
+
+    def test_legacy_filename_fallback_and_migration(self):
+        legacy, modern = b'D1:Z.V35', b'D1:Z.ANT'
+        old = projects()['TRACKER1.ANT']
+        self.files[legacy] = old
+        self.keys(0x80, 0x17, 0x0c)
+        self.assertEqual(self.filenames, [modern, legacy])
+        self.assertEqual(self.current_file(), legacy)
+        self.assertEqual(self.project(), old)
+        self.keys(0xbe, 0x0c)
+        self.assertEqual(self.current_file(), modern)
+        self.assertEqual(self.files[modern], old)
+        self.files[modern] = old + b'x'
+        self.keys(0x17)
+        edited = self.project()
+        self.assertNotEqual(edited, old)
+        self.keys(0x80, 0x0c, 0x2b)
+        self.assertEqual(self.filenames[-1], modern)
+        self.assertEqual(self.project(), edited)
+        self.keys(0x80, 0x2c, 0x0c, 0x2b)
+        self.assertEqual(self.filenames[-1], legacy)
+        self.assertEqual(self.project(), old)
+        self.assertEqual(self.files[legacy], old)
+
+    def test_disk_errors_keep_active_name_and_project(self):
+        self.keys(0x17, 0xbe, 0x3f, 0x0c)
+        original = self.project()
+        self.filenames.clear()
+        path = b'D1:B.ANT'
+        self.open_errors[path] = 144  # device error, never try a write or .V35
+        self.keys(0xbe, 0x15, 0x0c, 0x80, 0x15, 0x0c)
+        self.assertEqual(self.filenames, [path, path])
+        self.assertEqual(self.current_file(), b'D1:A.ANT')
+        self.keys(0x80, 0x12, 0x0c)
+        self.assertEqual(self.filenames[-2:], [b'D1:C.ANT', b'D1:C.V35'])
+        self.assertEqual(self.current_file(), b'D1:A.ANT')
+        self.assertEqual(self.project(), original)
+        self.assertEqual(self.files, {b'D1:A.ANT': original})
+
     def test_legacy_and_invalid_loads(self):
-        self.keys(0x17, 0xbe)
+        self.keys(0x17, 0xbe, 0x0c)
         original = self.disk
-        for bad in (original[:-1], bytes(1542), original[:self.ORDER] + bytes([32]) +
+        for bad in (original[:-1], original + bytes(1), bytes(1542), original[:self.ORDER] + bytes([32]) +
                     original[self.ORDER+1:], original[:self.TEMPO-1] + bytes([25]) + original[self.TEMPO:]):
             self.disk = bad
-            self.keys(0x80)
+            self.keys(0x80, 0x0c)
             self.assertEqual(self.project(), original)
         self.disk = b'V035' + original[4:1542]
-        self.keys(0x8e, 0x34, 0x80, 0x0c)
+        self.keys(0x8e, 0x34, 0x80, 0x0c, 0x2b)
         self.assertEqual(self.project(), original)
         self.assertEqual(self.compile(self.disk), self.compile(original))
 
     def test_migrate_v036_and_cancel_dirty_load(self):
-        self.keys(0xba, 0x0c, 0x2a, 0x87, 0xbe)
+        self.keys(0xba, 0x0c, 0x2a, 0x87, 0xbe, 0x0c)
         original = self.disk
         self.disk = b'V036' + original[4:self.ORDER+48] + original[self.WAVES:self.TEMPO]
-        self.keys(0x87, 0x80, 0x2e)
+        self.keys(0x87, 0x80, 0x0c, 0x23)
         self.assertNotEqual(self.project(), original)
-        self.keys(0x80, 0x0c)
+        self.keys(0x80, 0x0c, 0x2b)
         self.assertEqual(self.project(), original)
         self.assertEqual(self.compile(self.disk), self.compile(original))
 
@@ -409,34 +493,33 @@ class NativeTrackerTests(unittest.TestCase):
 
     def test_xe_bank_swap_and_failed_load(self):
         self.boot(XeMemory())
-        self.keys(0x36, 0x17, 0x2f, 0x7f, 0xbe)
+        self.keys(0x36, 0x17, 0x2f, 0x7f, 0xbe, 0x0c)
         original = self.disk
         self.assertEqual(len(original), 31241)
         self.assertEqual((original[self.ORDER], original[-192]), (159, 48))
         self.assertEqual(self.compile(original)[3], 0xaa)
-        self.keys(0x2e, 0x8e, 0x16, 0x80, 0x0c)
-        self.run_cpu(640000)
-        self.keys(0xbe)
+        self.keys(0x2e, 0x8e, 0x16, 0x80, 0x0c, 0x2b)
+        self.keys(0xbe, 0x0c, 0x2b)
         self.assertEqual(self.disk, original)
         # Fail only at the very last page, after overwriting the same
         # pattern in the inactive bank. Saving must still use the old pair.
         self.disk = original[:-192] + bytes([51]) + original[-191:-2] + bytes([4, 0])
-        self.keys(0x80, 0xbe)
+        self.keys(0x80, 0x0c, 0xbe, 0x0c, 0x2b)
         self.assertEqual(self.disk, original)
         self.boot()
         self.disk = original
-        self.keys(0x80)
+        self.keys(0x80, 0x0c)
         self.assertEqual(self.mem[0x2400+11], 15)
         self.assertEqual(self.project()[self.TEMPO+2], 32)
 
     def test_editable_example_and_file_slots(self):
-        self.keys(0xba, 0x0c, 0x2f, 0x1f, 0xbe)
+        self.keys(0xba, 0x0c, 0x2f, 0x1f, 0xbe, 0x0c)
         self.assertEqual(self.disk[5], 4)
         self.assertEqual(self.disk[self.ORDER:self.ORDER+4], bytes([0, 1, 0, 2]))
-        self.assertEqual(self.filenames[-1], b'D1:TRACKER1.V35')
-        self.keys(0x32, 0x0c, 0x17, 0xbe)
+        self.assertEqual(self.filenames[-1], b'D1:TRACKER1.ANT')
+        self.keys(0x32, 0x0c, 0x17, 0xbe, 0x0c)
         self.assertEqual(self.disk[6], 48)
-        self.assertEqual(self.filenames[-1], b'D1:TRACKER.V35')
+        self.assertEqual(self.filenames[-1], b'D1:TRACKER.ANT')
 
     def test_instrument_edit_and_preview(self):
         self.keys(0x2a, 0x87, 0x8f, 0x87, 0x17)  # E, noise, slow fade, audition
@@ -477,13 +560,13 @@ class NativeTrackerTests(unittest.TestCase):
         self.keys(0x8f, 0x8f, 0x8f, 0x8f, 0x8f, 0x0c)  # row zero, pick instrument
         self.keys(0x2a, 0x8f, 0x8f, 0x86, 0x8f, 0x87)  # two ticks, loop
         self.keys(0x8f, 0x86, 0x8f, 0x87)  # first step level E, pitch +1
-        self.keys(0x2f, 0x3f, 0x8e, 0x87, 0xbe)  # order [1, 0], save
+        self.keys(0x2f, 0x3f, 0x8e, 0x87, 0xbe, 0x0c)  # order [1, 0], save
         self.assertEqual(self.disk[:6], b'V037\x18\x02')
         self.assertEqual(self.disk[6:18], bytes([48, 10, 50, 26, 52, 42] * 2))
         self.assertEqual(self.disk[self.SHAPES:self.SHAPES+9], bytes([14] + [15]*7 + [13]))
         self.keys(0x2e, 0x34)
         self.assertEqual((mem[0x4406], mem[0x440c]), (0, 0))
-        self.keys(0x80, 0x0c)
+        self.keys(0x80, 0x0c, 0x2b)
         self.assertEqual(self.project(), self.disk)
 
         mem[0xd200:0xd208] = [0] * 8

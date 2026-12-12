@@ -6,16 +6,16 @@ The editable score was reconstructed from the release 135 Atari demo’s stereo 
 
 | File | Where to open it | Contents |
 | --- | --- | --- |
-| [TRACKER.V35](TRACKER.V35) | Native editor, slot 0 | All 160 patterns on a 130XE or compatible expansion |
-| [TRACKER1.V35](TRACKER1.V35) | Native editor, slot 1 | The first 32 patterns for an 800XL |
+| [TRACKER.ANT](TRACKER.ANT) | Native editor, slot 0 | All 160 patterns on a 130XE or compatible expansion |
+| [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | The first 32 patterns for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039-credits.zip) includes the editors and these three projects. Keep both Atari filenames unchanged when copying them to D1.
+The [V040 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v040.zip) includes the editors and these three projects. The shortcuts below use the original filenames on D1.
 
 ## Explore the arrangement
 
-1. Load slot 0 with **Ctrl+L**. On a 64 KiB machine, use **Q**, **1**, **Ctrl+L**, **Return** for slot 1.
-2. Press **Q**, then **2** to select a spare save slot. In a fresh kit this leaves both examples intact.
+1. Load slot 0 with **Ctrl+L**, **Return**. On a 64 KiB machine, use **Q**, **1**, **Ctrl+L**, **Return** for slot 1.
+2. Press **Ctrl+S**, type **REMIX**, then press **Return** to save a copy under a new name. Press **Q** to enter Song view.
 3. Press **>** once to move to position 017. Press **Return** to open pattern `10`. Positions use decimal numbers and pattern identifiers use hexadecimal.
 4. Press **P** to loop it. Move the cursor to a voice and press **Shift+R** to solo it. Press **Shift+R** again to hear the full mix.
 5. On a note, press **Return** to pick its instrument. Press **E** to edit the envelope. All notes using that instrument share your changes. **Ctrl+Z** undoes an edit.

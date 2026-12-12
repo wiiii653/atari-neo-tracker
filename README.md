@@ -2,7 +2,7 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download the V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039-credits.zip)** · [Musician’s guide](docs/GUIDE.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download the V040 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v040.zip)** · [Musician’s guide](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
@@ -19,11 +19,11 @@ A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes,
 
 | Machine | Project | Keys after startup |
 | --- | --- | --- |
-| 130XE or compatible expansion | `TRACKER.V35` · all 160 bars | **Ctrl+L** |
-| 64 KiB 800XL | `TRACKER1.V35` · first 32 bars | **Q**, **1**, **Ctrl+L**, **Return** |
+| 130XE or compatible expansion | `TRACKER.ANT` · all 160 bars | **Ctrl+L**, **Return** |
+| 64 KiB 800XL | `TRACKER1.ANT` · first 32 bars | **Q**, **1**, **Ctrl+L**, **Return** |
 
 3. Press **Space** to play. **Shift+W** follows the current pattern. **P** loops a pattern from the Pattern or Instrument view.
-4. Before saving edits, press **Q**, **2** to select a spare slot in a freshly unpacked kit. **Ctrl+S overwrites the selected slot.**
+4. To save a copy, press **Ctrl+S**, type **REMIX** and press **Return**. The tracker writes `D1:REMIX.ANT`. Press **Y** only if you want to replace an existing file.
 
 For Atari800 on Linux, run this from the unpacked folder after enabling stereo in the sound settings. Use `-xl` in place of `-xe` for the 800XL.
 
@@ -31,7 +31,7 @@ For Atari800 on Linux, run this from the unpacked folder after enabling stereo i
 atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRACKER.XEX"
 ```
 
-**No emulator handy?** Open `export.html` in a desktop browser, choose **Open** and select `the-less-i-know-the-better.v035.json`. This arrangement uses browser presets. To compile an Atari project with its native instruments, choose **Native file → XEX** and select a `.V35` file.
+**No emulator handy?** Open `export.html` in a desktop browser, choose **Open** and select `the-less-i-know-the-better.v035.json`. This arrangement uses browser presets. To compile an Atari project with its native instruments, choose **Native file → XEX** and select an `.ANT` or legacy `.V35` file.
 
 ## Compose on the Atari
 
@@ -40,11 +40,17 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 - **Design** 16 instruments with eight-step volume and pitch envelopes, eight distortion settings, decay, hold and loop modes.
 - **Work live** with eight levels of undo and redo. Four interrupts per PAL frame keep playback running during edits. Disk operations stop the transport.
 
+## Saving songs
+
+**Ctrl+S** and **Ctrl+L** open a filename prompt. Type up to eight letters or digits, starting with a letter. Press **Return** to accept the displayed name or **Esc** to cancel. The tracker adds `.ANT` automatically. The numbered slots remain available in Song view.
+
+[ANT projects](docs/ANT-FORMAT.md) use the existing V037 binary layout. The tracker can still load `.V35` songs. Use **Tab** at the load prompt to select the older extension when both files exist.
+
 ## Build and verification
 
-With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v039.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
+With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v040.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
-V039 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
+V040 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 
 ## Credits
 

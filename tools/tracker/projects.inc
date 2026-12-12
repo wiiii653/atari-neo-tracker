@@ -99,43 +99,48 @@ activate_patterns:
 
 ; V037 starts with the same 1542 bytes as V035 except for the signature.
 ; V036's 48 order entries are expanded before validation.
-load:
-    lda dirty
-    beq load_confirmed
-    lda #3
-    sta new_pending
-    lda #17
-    sta status
-    rts
-load_confirmed:
-    lda #4
-    bne disk
-save:
-    lda #8
-disk:
-    pha
+submit_file:
     jsr stop
-    lda #$40                     ; leave OS VBI active during disk I/O
+    lda #$40                    ; leave OS VBI active during disk I/O
     sta NMIEN
-    lda #0
-    sta new_pending
-    pla
-    sta io_command
     ldx #$10
     lda IOCB,x
     cmp #$ff
     jne disk_error
-    lda #<filename
-    sta IOCB+4,x
-    lda #>filename
-    sta IOCB+5,x
+    lda file_mode
+    sta io_command
+    cmp #4
+    beq @load
+    lda file_confirm
+    bne @open
+    ; A write-open truncates. Probe read-only and fail closed on any
+    ; error other than file not found. Only explicit Y may replace a file.
+    lda #4
+    jsr open_file
+    cpy #170
+    beq @open
+    tya
+    jmi disk_error
+    jsr close_file
+    tya
+    jmi disk_error
+    lda #$c0
+    sta NMIEN
+    jmp confirm_file
+@load:
+    lda #4
+    jsr open_file
+    cpy #170
+    bne @opened
+    ldx name_len
+    lda target+4,x
+    cmp #'V'
+    jeq disk_error
+    jsr use_old                 ; missing .ANT only, never on a corrupt read
+@open:
     lda io_command
-    sta IOCB+10,x
-    lda #0
-    sta IOCB+11,x
-    lda #3
-    sta IOCB+2,x
-    jsr CIOV
+    jsr open_file
+@opened:
     tya
     jmi disk_error
     lda io_command
@@ -156,20 +161,43 @@ disk:
     bne @close
     lda disk_capacity
     cmp #160
-    bne @close
+    bne @size
     jsr transfer_banks
+    cpy #1
+    bne @close
+@size:
+    ; An incorrect capacity byte must not silently discard two XE banks.
+    lda io_command
+    cmp #4
+    bne @close
+    cio_buffer DISK_BUFFER, 1
+    lda #7
+    jsr transfer
+    cpy #136                     ; CIO end of file
+    beq :+
+    tya
+    bmi @close
+    ldy #6                       ; trailing bytes
+    bne @close
+:
+    ldy #1
 @close:
     sty io_result
     jsr restore_port
-    ldx #$10
-    lda #12
-    sta IOCB+2,x
-    jsr CIOV
+    jsr close_file
     tya
     bmi disk_error
     lda io_result
     cmp #1
     bne @failed
+    ldx #15
+@accept:
+    lda target,x
+    sta filename,x
+    dex
+    bpl @accept
+    lda target_slot
+    sta slot
     lda io_command
     cmp #4
     beq @commit
@@ -185,8 +213,39 @@ disk:
     bne disk_error
 @commit:
     jsr commit
+    ldx name_len
+    lda target+4,x
+    cmp #'V'
+    bne :+
+    lda #17
+    bne disk_done
+:
     lda #4
     bne disk_done
+
+open_file:
+    ldx #$10
+    sta IOCB+10,x
+    lda #<target
+    sta IOCB+4,x
+    lda #>target
+    sta IOCB+5,x
+    lda #0
+    sta IOCB+11,x
+    lda #3
+    jsr transfer
+    ; A failed OPEN can still claim the IOCB. Release it before trying
+    ; another extension or opening a new file, retaining the OPEN status.
+    tya
+    bpl @ready
+    pha
+    jsr close_file
+    pla
+    tay
+@ready:
+    rts
+close_file:
+    lda #12
 transfer:
     ldx #$10
     sta IOCB+2,x
@@ -195,6 +254,7 @@ disk_error:
     lda #5
 disk_done:
     sta status
+    jsr close_prompt
     lda #$c0
     sta NMIEN
     jmp init_sound

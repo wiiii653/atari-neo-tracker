@@ -13,12 +13,12 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 | Machine | Load the editable demo | Pattern bank |
 | --- | --- | --- |
-| 130XE or compatible expansion | Ctrl+L | 160 patterns, 00–9F |
+| 130XE or compatible expansion | Ctrl+L, Return | 160 patterns, 00–9F |
 | 64 KiB 800XL | Q, 1, Ctrl+L, Return | 32 patterns, 00–1F |
 
 Press **Space** to play. **Shift+W** follows the playing pattern. Press
-**/** to see shortcuts. Select an unused slot with **Q**, **2** before
-saving edits with **Ctrl+S**. Saving replaces the file in the selected slot.
+**/** to see shortcuts. To save a copy, press **Ctrl+S**, type **REMIX**
+and press **Return**. This creates `D1:REMIX.ANT` in a fresh kit.
 
 The full project is a 128 BPM Atari arrangement of **The Less I Know
 The Better** by Tame Impala, reconstructed from the release 135 demo. The first 32 bars are also supplied separately.
@@ -61,7 +61,7 @@ volume, octave and entry step, followed by song position, playing pattern,
 tempo, swing and disk slot. **TCK** means ticks per row. **L** shows
 stereo link, **F** shows follow and **\*** flags unsaved edits.
 The bottom strip shows transport or disk messages, undo and redo counts
-and the available pattern range. The six meters are grouped by stereo side.
+and the selected filename. The six meters are grouped by stereo side.
 
 A recessed field marks the cursor. In Pattern, a dot means a cut or
 empty cell, a line continues the previous note, and the triangle marks
@@ -152,22 +152,45 @@ The pattern and instrument clipboards are independent.
 
 ### Project files
 
-Boot Atari DOS with a writable filesystem on D1, then load the tracker
-XEX. In **Song**, choose a disk slot with **0–9**. The D indicator shows
-the selected slot. **Ctrl+S** replaces the file in that slot and **Ctrl+L**
-loads it. Slot 0 uses `D1:TRACKER.V35` and slots 1–9 use `TRACKER1.V35`
-through `TRACKER9.V35`. When there are unsaved edits, confirm a load
-with **Return**. A failed read leaves the current project in RAM. Saving, loading or
-replacing a project stops the transport.
+Use a writable D1 drive. The name in the bottom strip is the current
+file. The prompt shows the proposed filename until the operation succeeds.
 
-The editor reads V035 (1,542 bytes) and V036 (3,446 bytes) files. Saving
-writes V037, so use another slot to keep older files. A V037 project
-uses 6,665 bytes until a pattern above 1F is edited or assigned. Expanded
-projects use 31,241 bytes and require the XE banks to load. The three
+![Saving an arrangement as IMPALA.ANT on D1](screenshots/save-as.png)
+
+| Key | Action |
+| --- | --- |
+| Ctrl+S | Open Save. Type a new name to save a copy, or keep the current name. |
+| Ctrl+L | Open Load. Enter the song name or keep the suggested name. |
+| Return | Use the displayed filename. Disk access stops playback. |
+| Backspace | Remove the last character of the name. |
+| Tab in Load | Switch between `.ANT` and `.V35`. |
+| Esc | Cancel the prompt. |
+
+Use **one to eight letters or digits**, starting with a letter. The first
+letter replaces the suggested name. The tracker uses uppercase and adds
+`.ANT` automatically. For example, type **BASS2** to save `D1:BASS2.ANT`.
+
+An existing file requires **Y** to overwrite. Loading with unsaved edits
+also requires **Y**. Press **N** or **Esc** to cancel either confirmation.
+A failed load preserves the project in memory. A disk error during an
+overwrite can leave a partial file, so keep a separate copy of important work.
+
+In **Song**, **0–9** select preset names. Slot 0 uses `TRACKER.ANT`,
+and slots 1–9 use `TRACKER1.ANT` through `TRACKER9.ANT`. The top line
+shows **D0** through **D9** for presets and **D-** for a typed name.
+
+If the requested `.ANT` file is missing, Load tries the same name with
+`.V35`. When both exist, use **Tab** to select `.V35` directly. Saving
+always writes `.ANT` and leaves the old `.V35` file intact.
+
+The [ANT format specification](ANT-FORMAT.md) describes the V037 binary
+layout. The tracker also imports V035 and V036 projects. A project uses
+6,665 bytes until a pattern above 1F is edited or assigned. Expanded
+projects use 31,241 bytes and require XE banks to load. The three
 clipboards for patterns, single voices and instruments survive project
 loads, so you can transfer parts between songs.
 
-To export a playback XEX, copy the `.V35` file to the host. Open
+To export a playback XEX, copy the `.ANT` or `.V35` file to the host. Open
 `export.html` in the kit or `build/v035-tracker.html` in the workspace.
 Choose **Native file → XEX**. This command compiles all six voices with
 their saved timing, including swing. Mute and solo only affect preview.
