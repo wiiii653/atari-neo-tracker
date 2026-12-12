@@ -1,30 +1,38 @@
-"""Bundle the editor, two editable demo projects and the offline exporter."""
+"""Bundle the editor, musician's guide, examples and offline exporter."""
 
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
+EXAMPLES = ROOT / 'examples/the-less-i-know-the-better'
 
 
 def projects():
-    demo = (ROOT / 'assets/music/tracker/TRACKER.V35').read_bytes()
-    # The 64K edition keeps all patches and the first 32 bars. The inactive
-    # order entries must also point into the smaller pattern bank.
-    assert len(demo) == 31241 and demo[:4] == b'V037'
-    assert demo[3078:3238] == bytes(range(160))
-    short = bytearray(demo[:6665])
-    short[5] = short[3592] = 32
-    short[3078:3270] = bytes(range(32)) * 6
-    return {'TRACKER.V35': demo, 'TRACKER1.V35': bytes(short)}
+    return {name: (EXAMPLES / name).read_bytes() for name in ('TRACKER.V35', 'TRACKER1.V35')}
+
+
+def build_kit():
+    build = ROOT / 'build'
+    output = build / 'tracker-v039.zip'
+    files = {
+        'TRACKER.XEX': (build / 'v035-tracker-native.xex').read_bytes(),
+        'export.html': (build / 'v035-tracker.html').read_bytes(),
+        'README.md': (ROOT / 'docs/GUIDE.md').read_bytes(),
+        **projects(),
+    }
+    for path in sorted(EXAMPLES.glob('*.json')):
+        files[path.name] = path.read_bytes()
+    for path in sorted((ROOT / 'docs/screenshots').glob('*.png')):
+        files['screenshots/' + path.name] = path.read_bytes()
+    # Ignore checkout times and host file modes when building the archive.
+    with ZipFile(output, 'w') as kit:
+        for name, data in files.items():
+            entry = ZipInfo(name)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            kit.writestr(entry, data, compress_type=ZIP_DEFLATED)
+    return output
 
 
 if __name__ == '__main__':
-    build = ROOT / 'build'
-    output = build / 'tracker-v039.zip'
-    with ZipFile(output, 'w', compression=ZIP_DEFLATED) as kit:
-        kit.write(build / 'v035-tracker-native.xex', 'TRACKER.XEX')
-        kit.write(build / 'v035-tracker.html', 'export.html')
-        kit.write(ROOT / 'README.md', 'README.md')
-        for filename, data in projects().items():
-            kit.writestr(filename, data)
-    print(output)
+    print(build_kit())

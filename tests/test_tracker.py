@@ -15,6 +15,7 @@ from build_audio_revision import DICTIONARY, decode, encode
 from extract_music import segments
 from tracker import ui
 from tracker.build import build, template
+from tracker.build_kit import EXAMPLES, projects
 from tracker.build_native import build as build_native
 from py65.devices.mpu6502 import MPU
 
@@ -36,6 +37,35 @@ class TrackerTests(unittest.TestCase):
         script += '\nconst player = ' + json.dumps(template()) + ';\n' + code
         return subprocess.check_output(['node', '--input-type=module'], input=script.encode())
 
+    def test_tame_impala_examples(self):
+        files = projects()
+        full = files['TRACKER.V35']
+        short = files['TRACKER1.V35']
+        self.assertEqual((len(full), len(short)), (31241, 6665))
+        for song, length in [(full, 160), (short, 32)]:
+            self.assertEqual(song[:4], b'V037')
+            self.assertEqual(song[5], length)
+            self.assertEqual(song[3078:3078+length], bytes(range(length)))
+            self.assertEqual(song[3590:3593], bytes([128, 0, length]))
+        self.assertEqual(full[6:3078], short[6:3078])
+        self.assertEqual(full[3270:3592], short[3270:3592])
+        self.assertEqual(full[3593:6665], short[3593:])
+        browser = (EXAMPLES / 'the-less-i-know-the-better.v035.json').read_text()
+        self.js(f"""
+            import assert from 'node:assert/strict';
+            const p = validate({browser});
+            const full = nativePackets(Uint8Array.from({list(full)}));
+            const short = nativePackets(Uint8Array.from({list(short)}));
+            assert.equal(p.bpm, 128);
+            assert.equal(p.order.length, 160);
+            assert.equal(p.patterns.length, 160);
+            assert.equal(full.length, 59833 * 18);
+            assert.deepEqual(full.slice(0, short.length), short);
+            assert.equal(packets(p).length, full.length);
+            assert.ok(makeXex(p, player).size > 0);
+            assert.ok(makePlayerXex(full, p.title, p.bpm, player).size > 0);
+        """)
+
     def test_export_matches_codec_and_runs_original_player(self):
         # Repeat enough bars to exercise bank switching. Include one silent
         # pattern so the repeat counter must split runs longer than 127 ticks.
@@ -48,7 +78,7 @@ class TrackerTests(unittest.TestCase):
         raw = self.js(setup + 'process.stdout.write(packets(p));')
         xex = self.js(setup + 'process.stdout.write(Buffer.from(await makeXex(p,player).arrayBuffer()));')
         entries = list(segments(xex))
-        original = list(segments((ROOT / 'less-i-know-release-v035.xex').read_bytes()))
+        original = list(segments((ROOT / 'assets/player/less-i-know-release-v035.xex').read_bytes()))
         self.assertEqual([(a,b) for a,b,_ in entries], [(a,b) for a,b,_ in original])
         for (addr, _, data), (_, _, old) in zip(entries, original):
             if addr not in (*DICTIONARY, 0x8000, 0x24bd, 0x3100, 0x3400, 0x3c00):

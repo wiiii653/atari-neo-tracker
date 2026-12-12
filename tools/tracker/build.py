@@ -13,7 +13,7 @@ from extract_music import segments
 
 
 def template():
-    source = (ROOT / 'less-i-know-release-v035.xex').read_bytes()
+    source = (ROOT / 'assets/player/less-i-know-release-v035.xex').read_bytes()
     if hashlib.sha256(source).hexdigest() != '6d5d9cf3004f9003ede8d91aa4891a100f672c5a0e9429a6ecf20d1f5fef0ff0':
         raise ValueError('Expected the original v035 player')
     # Preserve record order including the INIT after each bank. Leave out the

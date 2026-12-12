@@ -1,0 +1,27 @@
+name: Build and test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tracker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install assembler and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cc65
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+          node --version
+      - name: Build both editors and check the packaged examples
+        run: |
+          make all PYTHON=.venv/bin/python
+          make check PYTHON=.venv/bin/python
+          unzip -t build/tracker-v039.zip
+          cd downloads
+          sha256sum --check SHA256SUMS

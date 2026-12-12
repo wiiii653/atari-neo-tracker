@@ -1,0 +1,25 @@
+# The Less I Know The Better
+
+**Tame Impala · Atari stereo POKEY arrangement · 128 BPM · 160 bars · 5 minutes**
+
+The editable score was reconstructed from the release 135 Atari demo’s stereo register data and note timing. Note starts are quantized to sixteenth notes. The instrument envelopes approximate the demo. No studio recording is needed to play the song.
+
+| File | Where to open it | Contents |
+| --- | --- | --- |
+| [TRACKER.V35](TRACKER.V35) | Native editor, slot 0 | All 160 patterns on a 130XE or compatible expansion |
+| [TRACKER1.V35](TRACKER1.V35) | Native editor, slot 1 | The first 32 patterns for an 800XL |
+| [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
+
+The [V039 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v039.zip) includes the editors and these three projects. Keep both Atari filenames unchanged when copying them to D1.
+
+## Explore the arrangement
+
+1. Load slot 0 with **Ctrl+L**. On a 64 KiB machine, use **Q**, **1**, **Ctrl+L**, **Return** for slot 1.
+2. Press **Q**, then **2** to select a spare save slot. In a fresh kit this leaves both examples intact.
+3. Press **>** once to move to position 017. Press **Return** to open pattern `10`. Positions use decimal numbers and pattern identifiers use hexadecimal.
+4. Press **P** to loop it. Move the cursor to a voice and press **Shift+R** to solo it. Press **Shift+R** again to hear the full mix.
+5. On a note, press **Return** to pick its instrument. Press **E** to edit the envelope. All notes using that instrument share your changes. **Ctrl+Z** undoes an edit.
+
+For a player XEX with the Atari patches, open `export.html`, choose **Native file → XEX**, and select one of the two native files. The browser JSON project has its own sound palette.
+
+[Full controls](../../docs/GUIDE.md) · [Back to Atari Neo Tracker](../../README.md)
