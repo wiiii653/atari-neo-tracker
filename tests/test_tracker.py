@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from audit_music_banks import trace
 from build_audio_revision import DICTIONARY, decode, encode
 from extract_music import segments
+from tracker import ui
 from tracker.build import build, template
 from tracker.build_native import build as build_native
 from py65.devices.mpu6502 import MPU
@@ -180,6 +181,45 @@ class NativeTrackerTests(unittest.TestCase):
 
     def project(self):
         return bytes(self.mem[self.PROJECT:self.PROJECT+self.SIZE])
+
+    def test_antic_panels_and_selection(self):
+        self.assertEqual(self.mem[0x2f4], 0x20)
+        self.assertEqual(bytes(self.mem[0x2000:0x2400]), ui.font())
+        for base, page in zip((0x3000, 0x3400, 0x3800, 0x3c00), ui.screens()):
+            self.assertEqual(len(page), 1000)
+            self.assertEqual(bytes(self.mem[base+960:base+1000]), page[960:])
+        # LMS instructions switch the title, editor panel and footer together.
+        dl = self.mem[0x230] + 256*self.mem[0x231]
+        for key, base in [(0x2f, 0x3400), (0x2a, 0x3800), (0x26, 0x3c00),
+                          (0x26, 0x3800), (0x2e, 0x3000)]:
+            self.keys(key)
+            addresses = []
+            pc = dl
+            while self.mem[pc] != 0x41:
+                self.assertLess(pc, dl+64)
+                if self.mem[pc] == 0x44:
+                    addresses.append(self.mem[pc+1] + self.mem[pc+2]*256)
+                pc += 3 if self.mem[pc] & 64 else 1
+            self.assertEqual(addresses, [base, 0x3028, base+120, base+800, 0x3000+920])
+            self.assertEqual(dl // 1024, (pc+2) // 1024)
+        self.keys(0x3e, 0x0e, 0x8e, 0x8e)  # C sharp, tie, cursor on note
+        self.run_cpu(24000)
+        note = 0x3000 + 4*40 + 3
+        self.assertEqual(self.mem[note:note+5], list(map(ui.cap, 'C#30A')))
+        self.assertEqual(self.mem[note+40:note+45], [0, ui.RULE, ui.RULE, ui.RULE, 0])
+        self.assertEqual(self.mem[note+80:note+85], [0, 0, ui.DOT, 0, 0])
+
+    def test_instrument_graph_tracks_field_and_level(self):
+        self.keys(0x2a, *([0x8f]*4), 0x86)
+        self.run_cpu(24000)
+        graph = 0x3800 + 6*40 + 21
+        self.assertEqual(self.mem[graph], ui.DOT | ui.BRIGHT)
+        self.assertEqual(self.mem[graph+40], ui.BAR | ui.BRIGHT)
+        self.assertEqual(self.mem[graph+2], ui.LEVEL+3)
+        self.keys(0x8f, 0x8f)
+        self.run_cpu(24000)
+        self.assertEqual(self.mem[graph], ui.DOT)
+        self.assertEqual(self.mem[graph+2], (ui.LEVEL+3) | ui.BRIGHT)
 
     def test_legacy_and_invalid_loads(self):
         self.keys(0x17, 0xbe)

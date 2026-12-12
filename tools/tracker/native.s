@@ -7,6 +7,8 @@ NOCLIK  = $02db
 SDLST   = $0230
 SDMCTL  = $022f
 CHBAS   = $02f4
+COLOR0  = $02c4
+COLOR3  = $02c7
 COLOR1  = $02c5
 COLOR2  = $02c6
 COLOR4  = $02c8
@@ -139,28 +141,18 @@ start:
     sta SDLST+1
     lda #$22
     sta SDMCTL
-    ; Use the lowercase glyph range for six live voice meters.
-    ldx #0
-@font:
-.repeat 4, page
-    lda $e000+256*page,x
-    sta $2000+256*page,x
-.endrepeat
-    inx
-    bne @font
-    ldx #127
-@meters:
-    lda levels,x
-    sta $2300,x
-    dex
-    bpl @meters
+    ; ANTIC 4. Each glyph uses four shades, with PF3 as the accent.
     lda #$20
     sta CHBAS
-    lda #$0e
+    lda #$02
+    sta COLOR0
+    lda #0
     sta COLOR1
-    lda #$82
+    lda #$0c
     sta COLOR2
-    lda #$80
+    lda #$1e
+    sta COLOR3
+    lda #$06
     sta COLOR4
     lda #1
     sta NOCLIK
@@ -171,16 +163,36 @@ start:
     jmp main
 
 display_list:
-    .byte $70,$70,$70,$42
+    ; Separate the panels with single-scanline ANTIC E rules. All editor
+    ; pages share the same header and status line, without display IRQs.
+    .byte $70,$70,$30,$44
     .byte <SCR
 title_page: .byte >SCR
-    .byte $42
+    .byte $4e
+    .word HELP_SCR+960
+    .byte $44
     .word SCR+40
-    .byte 2,$42,120
+    .byte 4
+    .byte $4e
+    .word SCR+960
+    .byte $4e
+    .word SONG_SCR+960
+    .byte $44,120
 body_page: .byte >SCR
-.repeat 20
-    .byte $02
+.repeat 16
+    .byte 4
 .endrepeat
+    .byte $4e
+    .word INST_SCR+960
+    .byte $4e
+    .word SCR+960
+    .byte $44,<(SCR+800)
+footer_page: .byte >(SCR+800)
+    .byte 4,4
+    .byte $4e
+    .word HELP_SCR+960
+    .byte $44
+    .word SCR+920
     .byte $41
     .word display_list
 
@@ -1007,7 +1019,7 @@ draw:
     sta screen_ptr
     lda screen_hi,x
     sta screen_ptr+1
-    ldy #0
+    ldy #2
     lda playing
     beq @inactive
     lda pat
@@ -1015,22 +1027,25 @@ draw:
     bne @inactive
     cpx play_row
     bne @inactive
-    lda #30                     ; >
-    bne @marker
+    lda #$be                    ; play triangle
+    sta (screen_ptr),y
+    dey
+    lda selection+16,x
+    bne @row
 @inactive:
     lda #0
-@marker:
     sta (screen_ptr),y
-    iny
-    lda hex_codes,x
-    sta (screen_ptr),y
+    dey
     txa
     and #3
-    bne :+
+    beq @beat
+    lda hex_codes,x
+    bne @row
+@beat:
     lda hex_codes,x
     ora #$80
+@row:
     sta (screen_ptr),y
-:
     iny
     iny
     ldx #0
@@ -1081,19 +1096,32 @@ draw:
     ldx cell
     jmp @highlight
 @tie:
-    lda #13
+    lda #68                     ; a short continuous sustain line
     bne @fill
 @blank:
-    lda #14
+    lda #67                     ; quiet center dot on an empty step
 @fill:
+    sta tile
+    lda #0
     sta (screen_ptr),y
     iny
+    lda tile
+    cmp #67
+    bne :+
+    lda #0
+:
     sta (screen_ptr),y
     iny
+    lda tile
     sta (screen_ptr),y
     iny
+    cmp #67
+    bne :+
+    lda #0
+:
     sta (screen_ptr),y
     iny
+    lda #0
     sta (screen_ptr),y
 @highlight:
     cpx column
@@ -1107,11 +1135,13 @@ draw:
     sta cell
 @invert:
     lda (screen_ptr),y
-    ora #$80
+    tax
+    lda selection,x
     sta (screen_ptr),y
     dey
     dec cell
     bne @invert
+    ldx column
     pla
     tay
 @next:
@@ -1181,6 +1211,7 @@ keys: .byte $17,$3e,$16,$3a,$12,$10,$3d,$15,$39,$23,$01,$25,$20
 bar_keys: .byte $1f,$1e,$1a,$18,$1d,$1b,$33,$35
 hex_codes: .byte 16,17,18,19,20,21,22,23,24,25,33,34,35,36,37,38
 header_offset: .byte 7,13,19,25,31,37
+vu_offset: .byte 30,31,32,35,36,37
 status_offsets: .byte stopped-status_text, song_text-status_text, loop_text-status_text
     .byte saved-status_text, loaded-status_text, disk_failed-status_text, invalid_file-status_text
     .byte copied-status_text, pasted-status_text, fresh-status_text, confirm_text-status_text, example_text-status_text

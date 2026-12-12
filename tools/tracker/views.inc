@@ -13,6 +13,9 @@ switch_view:
     lda screen_pages,x
     sta title_page
     sta body_page
+    clc
+    adc #3
+    sta footer_page
     lda #0
     sta draw_row
     rts
@@ -489,7 +492,7 @@ draw_order:
     clc
     adc page_base
     tax
-    ldy #0
+    ldy #1
 @position:
     lda #0
     cpx play_pos
@@ -500,7 +503,7 @@ draw_order:
     lda #0
     beq :+
 @playing:
-    lda #30
+    lda #$be
 :
     sta (screen_ptr),y
     iny
@@ -510,13 +513,13 @@ draw_order:
     lda #$80
 :
     sta highlight
-    iny
     lda hundreds+1,x
     jsr put_digit
     lda tens+1,x
     jsr put_digit
     lda units+1,x
     jsr put_digit
+    iny
     iny
     iny
     cpx PROJECT+5
@@ -548,7 +551,13 @@ draw_order:
     inc draw_row
     rts
 put_digit:
-    ora highlight
+    bit highlight
+    bpl :+
+    stx step_index
+    tax
+    lda selection,x
+    ldx step_index
+:
     sta (screen_ptr),y
     iny
     rts
@@ -591,7 +600,7 @@ draw_parameter:
     lda values,y
     sec
     sbc #32
-    ora highlight
+    jsr field_color
     sta INST_SCR+3*40+9,x
     iny
     inx
@@ -625,37 +634,58 @@ draw_step:
     jsr field_highlight
     ldx control
     lda hex_codes,x
-    ora highlight
+    jsr field_color
     ldy #9
     sta (screen_ptr),y
     inc tile
     jsr field_highlight
     ldx pitch
     lda pitch_sign,x
-    ora highlight
+    jsr field_color
     ldy #14
     sta (screen_ptr),y
     iny
     lda pitch_tens,x
-    ora highlight
+    jsr field_color
     sta (screen_ptr),y
     iny
     lda pitch_units,x
-    ora highlight
+    jsr field_color
     sta (screen_ptr),y
-    ldy #21
-    ldx #0
-@meter:
-    lda #14
-    cpx control
-    bcs :+
+    ; Render one of eight two-character-wide envelope columns per pass.
+    ; Both pitch and level selections light up the matching bar.
+    lda field
+    ora #1
+    cmp tile
+    bne :+
     lda #$80
+    sta highlight
 :
-    sta (screen_ptr),y
-    iny
-    inx
-    cpx #15
-    bne @meter
+    lda tile
+    sec
+    sbc #5
+    tax
+    lda control
+    asl a
+    asl a
+    asl a
+    tay
+.repeat 8, line
+    lda envelope+line,y
+    ora highlight
+    sta INST_SCR+40*(6+line)+21,x
+    sta INST_SCR+40*(6+line)+22,x
+.endrepeat
+    rts
+
+field_color:
+    bit highlight
+    bpl :+
+    stx step_index
+    tax
+    lda selection,x
+    ldx step_index
+:
     rts
 
 field_highlight:
@@ -673,62 +703,90 @@ header:
     sta draw_row
     ldx pat
     lda hex_hi,x
-    sta SCR+41
+    ora #$80
+    sta SCR+45
     lda hex_lo,x
-    sta SCR+42
+    ora #$80
+    sta SCR+46
     jsr patch_number
     lda hex_codes,y
-    sta SCR+45
+    ora #$80
+    sta SCR+54
     ldx volume
     lda hex_codes,x
-    sta SCR+48
+    ora #$80
+    sta SCR+61
     ldx octave
     lda note_octaves-24,x
-    sta SCR+51
+    ora #$80
+    sta SCR+68
     lda advance
     ora #16
-    sta SCR+54
+    ora #$80
+    sta SCR+76
     ldx BPM
     bne @bpm
     ldx PROJECT+4
-    lda #20
+    lda #20                     ; TCK
+    sta SCR+100
+    lda #35
+    sta SCR+101
+    lda #43
     bne @tempo
 @bpm:
-    lda #34
+    lda #34                     ; BPM
+    sta SCR+100
+    lda #48
+    sta SCR+101
+    lda #45
 @tempo:
-    sta SCR+57
+    sta SCR+102
     lda hundreds,x
-    sta SCR+58
+    ora #$80
+    sta SCR+103
     lda tens,x
-    sta SCR+59
+    ora #$80
+    sta SCR+104
     lda units,x
-    sta SCR+60
+    ora #$80
+    sta SCR+105
     lda SWING
     ora #16
-    sta SCR+63
+    ora #$80
+    sta SCR+111
     lda slot
     ora #16
-    sta SCR+66
+    ora #$80
+    sta SCR+116
     lda dirty
     beq :+
-    lda #10
+    lda #$8a
 :
-    sta SCR+67
+    sta SCR+117
     lda link
     beq :+
     lda #$ac
 :
-    sta SCR+69
+    sta SCR+78
     lda follow
     beq :+
     lda #$a6
 :
-    sta SCR+70
+    sta SCR+79
     ldx max_patterns
     lda hex_hi-1,x
-    sta SCR+78
+    sta SCR+954
     lda hex_lo-1,x
-    sta SCR+79
+    sta SCR+955
+    ; Two character rows hold six 16-level VU meters. The footer follows
+    ; the view except on Help, where the space is used for the key legend.
+    lda view
+    cmp #3
+    beq @status
+    lda #0
+    sta screen_ptr
+    lda footer_page
+    sta screen_ptr+1
     ldx #5
 @mute:
     ldy header_offset,x
@@ -741,16 +799,34 @@ header:
 @normal:
     lda mute,x
     bne @off
-    lda meter,x
+    lda #0
     beq @show
-    ora #$60
-    bne @show
 @off:
     lda #$8d
 @show:
     sta SCR+120,y
+    lda vu_offset,x
+    clc
+    adc #<(SCR+840)
+    tay
+    stx tile
+    lda meter,x
+    tax
+    lda vu_high,x
+    sta (screen_ptr),y
+    tya
+    clc
+    adc #40
+    tay
+    lda vu_low,x
+    sta (screen_ptr),y
+    ldx tile
     dex
     bpl @mute
+@status:
+    ldx playing
+    lda transport_icon,x
+    sta SCR+921
     ldy status
     bne :+
     ldy playing
@@ -763,16 +839,16 @@ header:
     beq @clear
     sec
     sbc #32
-    sta SCR+80,x
+    sta SCR+923,x
     iny
     inx
     bne @text
 @clear:
     lda #0
 @fill:
-    sta SCR+80,x
+    sta SCR+923,x
     inx
-    cpx #16
+    cpx #14
     bcc @fill
     ldx position
     lda view
@@ -784,38 +860,42 @@ header:
     ldx play_pos
 :
     lda hundreds+1,x
-    sta SCR+100
+    ora #$80
+    sta SCR+85
     lda tens+1,x
-    sta SCR+101
+    ora #$80
+    sta SCR+86
     lda units+1,x
-    sta SCR+102
+    ora #$80
+    sta SCR+87
     ldx PROJECT+5
     lda hundreds,x
-    sta SCR+104
+    sta SCR+89
     lda tens,x
-    sta SCR+105
+    sta SCR+90
     lda units,x
-    sta SCR+106
+    sta SCR+91
     lda #13
     ldx playing
     beq :+
     ldx play_pat
     lda hex_hi,x
-    sta SCR+111
+    sta SCR+97
     lda hex_lo,x
     jmp @low
 :
-    sta SCR+111
+    sta SCR+97
 @low:
-    sta SCR+112
+    sta SCR+98
     lda undo_count
     ora #16
-    sta SCR+115
+    sta SCR+939
     lda redo_count
     ora #16
-    sta SCR+118
+    sta SCR+942
     rts
 
+transport_icon: .byte $c6,$be,$c7
 screen_pages: .byte >SCR, >SONG_SCR, >INST_SCR, >HELP_SCR
 field_limits: .byte 8,3,4,2
 .repeat 8

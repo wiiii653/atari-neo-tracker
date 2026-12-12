@@ -20,7 +20,7 @@ def projects():
 
 if __name__ == '__main__':
     build = ROOT / 'build'
-    output = build / 'tracker-v037.zip'
+    output = build / 'tracker-v038.zip'
     with ZipFile(output, 'w', compression=ZIP_DEFLATED) as kit:
         kit.write(build / 'v035-tracker-native.xex', 'TRACKER.XEX')
         kit.write(build / 'v035-tracker.html', 'export.html')

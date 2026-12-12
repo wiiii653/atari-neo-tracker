@@ -6,88 +6,16 @@ import struct
 import subprocess
 from tempfile import TemporaryDirectory
 
+if __package__:
+    from . import ui
+else:
+    import ui
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ORIGIN = 0x8000
 SCREENS = (0x3000, 0x3400, 0x3800, 0x3c00)
 CLOCK = 1773447
-
-
-def screen_codes(s):
-    if len(s) > 40:
-        raise ValueError(s)
-    return bytes(ord(c) - 32 for c in s.ljust(40))
-
-
-def screens():
-    pattern = [
-        '     L1    L2    L3    R1    R2    R3',
-        *([''] * 16),
-        'ZSXDCVGBHNJM, NOTES   O/K OCT   I INST',
-        'U/F VOL  TAB LINK  R MUTE  BS CUT  - TIE',
-        'A APPLY  ENTER PICK  </> PAT  CTRL+C/V',
-        'SPACE SONG   P LOOP    CTRL+S/L DISK',
-    ]
-    song = [
-        '  POS  PT      POS  PT      POS  PT',
-        *([''] * 16),
-        'UP/DOWN POS   LEFT/RIGHT PAT   L END',
-        'A REPEAT   BS REMOVE   RETURN EDIT',
-        'T/Y TEMPO   B BPM/TICKS   S SWING',
-        '0-9 SLOT  CTRL+S/L DISK  CTRL+D DEMO',
-    ]
-    sound = [
-        '  WAVE            POKEY DISTORTION',
-        '  FADE            VOLUME DECAY',
-        '  RATE            TICKS PER STEP',
-        '  END             HOLD OR REPEAT',
-        '',
-        '  STEP  VOL  PITCH   LEVEL',
-        *[f'    {i+1}' for i in range(8)],
-        '',
-        '  PITCH IN SEMITONES   VOL 0-F',
-        '',
-        'UP/DOWN FIELD   LEFT/RIGHT CHANGE',
-        'I NEXT INST   SHIFT+I PREV   P LOOP',
-        'ZSXDCVGBHNJM, TEST     O/K OCTAVE',
-        'CTRL+C/V COPY/PASTE   W BACK TO GRID',
-    ]
-    help_page = [
-        ' TRANSPORT                 / TO RETURN',
-        ' SPACE SONG / STOP',
-        ' SHIFT+SPACE FROM POS  SHIFT+W FOLLOW',
-        ' R MUTE   SHIFT+R SOLO   P LOOP',
-        ' SONG  /  UP DOWN MOVE   < > JUMP 16',
-        ' L END   SHIFT+A ASSIGN OPEN PATTERN',
-        ' A REPEAT   BACKSPACE REMOVE',
-        ' B BPM/TICKS   T/Y FASTER/SLOWER',
-        ' S SWING 0-6    ENTER OPEN PATTERN',
-        ' PATTERN  /  SHIFT + < > JUMP 16',
-        ' CTRL+R STEP 1/2/4/8/0   TAB LINK',
-        ' SHIFT+C/V COPY/PASTE VOICE',
-        ' SHIFT -/+ TRANSPOSE VOICE',
-        ' CTRL+K/J INSERT/DELETE CELL',
-        ' EDIT  /  CTRL+Z/Y UNDO/REDO',
-        ' CTRL+C/V COPY/PASTE PAT OR INST',
-        ' I / SHIFT+I NEXT/PREV INSTRUMENT',
-        ' DISK  /  Q THEN 0-9 SELECT SLOT',
-        ' CTRL+S OVERWRITE   CTRL+L LOAD',
-        ' CTRL+N NEW   CTRL+D EXAMPLE',
-        ' * UNSAVED    U UNDO    R REDO',
-    ]
-    for active, page in enumerate((pattern, song, sound, help_page)):
-        tabs = bytearray(screen_codes(' V037   Q SONG   W PATTERN   E INSTR  /'))
-        for i in (range(16, 27), range(7, 15), range(28, 37), range(37, 40))[active]:
-            tabs[i] |= 128
-        rows = ['P00 I0 VA O3 +1  B128 S0 D0      MAX P00', '                POS 001/001 AT -- U0 R0', *page]
-        assert len(rows) == 23
-        screen = bytearray(tabs + b''.join(map(screen_codes, rows)))
-        if page is help_page:
-            for index in (0, 4, 9, 14, 17):
-                start = (index + 3) * 40
-                for i in range(start, start + len(page[index].split()[0]) + 2):
-                    screen[i] |= 128
-        yield bytes(screen)
 
 
 def instruments():
@@ -143,8 +71,7 @@ def tables():
         tables[name] = [16 + n // divisor % 10 for n in range(251)]
     for name, divisor in [('hex_hi', 16), ('hex_lo', 1)]:
         tables[name] = [ord(f'{n // divisor % 16:X}') - 32 for n in range(160)]
-    tables['levels'] = [0x7e if row >= 7 - level // 2 else 0
-                        for level in range(16) for row in range(8)]
+    tables.update(ui.tables())
     for joined, name in ((True, 'joined'), (False, 'short'), (False, 'noise')):
         maximum = 65535 if joined else 255
         divisors = []
@@ -185,8 +112,8 @@ def build():
         code = (work / 'tracker.bin').read_bytes()
     if ORIGIN + len(code) > 0xbc00:
         raise ValueError('Tracker code exceeds available RAM')
-    pages = b''.join(record(addr, data) for addr, data in zip(SCREENS, screens()))
-    return b'\xff\xff' + record(ORIGIN, code) + pages + record(0x2e0, struct.pack('<H', ORIGIN))
+    pages = b''.join(record(addr, data) for addr, data in zip(SCREENS, ui.screens()))
+    return b'\xff\xff' + record(ORIGIN, code) + record(0x2000, ui.font()) + pages + record(0x2e0, struct.pack('<H', ORIGIN))
 
 
 if __name__ == '__main__':

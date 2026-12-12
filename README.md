@@ -1,4 +1,10 @@
-# V037 stereo tracker for Atari XL/XE
+# V038 stereo tracker for Atari XL/XE
+
+The native editor uses a custom ANTIC 4 font, grey panels and amber
+selection highlights. Its compact layout takes inspiration from
+[Chaos Music Composer](https://www.atarimania.com/games/atari-400-800-xl-xe-utilities-chaos-music-composer-37606/print?print=1).
+V038 keeps the V037 project format. The interface changes are confined
+to the native Atari editor.
 
 ## Quick start with the kit
 
@@ -31,7 +37,7 @@ standalone music XEX files using the original v035 player.
 Build from the repository root with Python 3 and the cc65 toolchain
 (`ca65` and `ld65` on PATH). `make tracker-native` produces
 `build/v035-tracker-native.xex`. `make tracker-kit` also builds the
-offline exporter and packages everything in `build/tracker-v037.zip`.
+offline exporter and packages everything in `build/tracker-v038.zip`.
 
 ### Try a song
 
@@ -59,11 +65,18 @@ combinations on the Atari keyboard.
 
 ### Transport and editing
 
-The first line below the tabs shows the pattern, instrument, volume,
-octave, entry step, tempo, swing and disk slot. **MAX P** gives the
-highest available pattern. **L** shows stereo link, **F** shows follow
-and **\*** flags unsaved edits. The next line shows the position, song
-length, playing pattern and available undo and redo counts.
+The two lines below the tabs show the current pattern, instrument,
+volume, octave and entry step, followed by song position, playing pattern,
+tempo, swing and disk slot. **TCK** means ticks per row. **L** shows
+stereo link, **F** shows follow and **\*** flags unsaved edits.
+The bottom strip shows transport or disk messages, undo and redo counts
+and the available pattern range. The six meters are grouped by stereo side.
+
+A recessed field marks the cursor. In Pattern, a dot means a cut or
+empty cell, a line continues the previous note, and the triangle marks
+the playing row. In Instrument, moving to a level or pitch highlights
+its corresponding bar in the volume graph. On the help screen, C- and
+SH mean Ctrl and Shift.
 
 | Keys | Action |
 | --- | --- |
@@ -224,13 +237,22 @@ not change the demo soundtrack, timeline or any numbered release.
 
 ## Development
 
-Edit the sources here and rebuild with `make tracker`. The optional export
-tests use Node.js 18+ to run the bundled JavaScript and the repository's
-Python codec and py65 player audit to check its output. The native editor
-round-trip test also needs cc65.
+This is a standalone repository. The native source lives in
+`tools/tracker/native.s` and its assembly includes. `ui.py` generates
+the 1 KiB font, four editor panels and display tables.
+`less-i-know-release-v035.xex` supplies the original stereo player.
+The offline exporter removes its music banks when preparing the template.
+The editable example in `assets/music/tracker/TRACKER.V35` is separate.
+
+Use Python 3, cc65 (ca65 and ld65), and Node.js 18+ to run every check.
+The browser-only build needs Python 3. Set CA65 and LD65 if the binaries
+are outside PATH.
 
 ```sh
-python3 -m unittest discover -s tests -p test_tracker.py -v
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+make all PYTHON=.venv/bin/python
+make check PYTHON=.venv/bin/python
 ```
 
 ## Native build verification
@@ -245,8 +267,10 @@ full editable project on a 130XE matched its v035 player export on a
 1088XE. A separate six-voice test with maximum swing crossed both XE
 bank boundaries and matched all 1,496 samples. These comparisons cover
 the reconstructed project and its export. The editor polls VCOUNT, so
-long editing operations can affect timing. Physical hardware and DOS
-disk images remain unverified.
+long editing operations can affect timing. In a separate stress test,
+repeated pastes of identical pattern data put playback one tick behind
+an uninterrupted pass. For a final timing check, play from the beginning
+without editing. Physical hardware and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`cdbba6455a01202d399a56af7238929e76a2b9c68a7f6c9f09a8c1ced5deab53`
+`2483bb9f71fdd682c9deb0b26b653cbcd277512792cff8714382e7b8c8000347`
