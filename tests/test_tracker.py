@@ -177,6 +177,7 @@ class NativeTrackerTests(unittest.TestCase):
         self.files = {}
         self.path = b'D1:TRACKER.ANT'
         self.open_errors = {}
+        self.directory_records = []
         self.write_error = None
         self.close_error = False
         self.corrupt_read = None
@@ -218,6 +219,8 @@ class NativeTrackerTests(unittest.TestCase):
                 self.filenames.append(self.path)
                 if self.path in self.open_errors:
                     self.mpu.y = self.open_errors[self.path]
+                elif self.mem[0x35a] == 6:
+                    self.assertEqual(self.path, b'D1:*.*')
                 elif self.mem[0x35a] == 8:
                     self.assertTrue(self.path.endswith((b'.ANT', b'.TMP')))
                     self.assertNotIn(self.path, self.files, 'write-open would truncate an existing file')
@@ -250,6 +253,15 @@ class NativeTrackerTests(unittest.TestCase):
                 else:
                     self.disk = self.disk[:self.offset] + bytes(self.mem[addr:addr+size])
                     self.offset += size
+            elif command == 5:
+                self.assertEqual(self.path, b'D1:*.*')
+                if self.offset == len(self.directory_records):
+                    self.mpu.y = 136
+                else:
+                    record = self.directory_records[self.offset]
+                    self.assertLessEqual(len(record), size)
+                    self.mem[addr:addr+len(record)] = record
+                    self.offset += 1
             elif command == 7:
                 data = self.disk[self.offset:self.offset+size]
                 if self.corrupt_read is not None and self.offset <= self.corrupt_read < self.offset+len(data):
@@ -290,6 +302,8 @@ class NativeTrackerTests(unittest.TestCase):
         for code in codes:
             self.mem[0x2fc] = code
             budget = 160000 if code in (0x2b, 0x0c) else 6200
+            if code == 0x95:
+                budget = 100000  # directory scan and render
             if isinstance(self.mem, XeMemory) and code in (0x2b, 0x0c):
                 budget = 640000
             self.run_cpu(budget)
@@ -340,6 +354,44 @@ class NativeTrackerTests(unittest.TestCase):
     def current_file(self):
         self.run_cpu(18000)
         return bytes(c + 32 for c in self.mem[0x3000+945:0x3000+960]).rstrip()
+
+    def test_directory_picker_filters_scrolls_and_keeps_save_confirmation(self):
+        original = self.project()
+        self.files[b'D1:LEGACY.V35'] = original
+        self.files[b'D1:LAST.ANT'] = original
+        self.directory_records = [
+            b'  PLAYER  XEX 063\x9b',
+            b' :FOLDER  ANT 004\x9b',
+            b'  SHORT\x9b',
+            b'* LEGACY  V35 023\x9b',
+            *[f'  SONG{i:02}  ANT 023'.encode() + b'\x9b' for i in range(16)],
+            b'  LAST    ANT 023\x9b',
+            b'999 FREE SECTORS\x9b',
+        ]
+        self.keys(0x80, 0x95)
+        self.assertEqual(self.mem[0x350], 255)
+        self.keys(0x0c)
+        self.assertEqual(self.current_file(), b'D1:LEGACY.V35')
+
+        self.keys(0x80, 0x95, *([0x8f] * 19), 0x0c)
+        self.assertEqual(self.current_file(), b'D1:LAST.ANT')
+
+        self.keys(0xbe, 0x95, *([0x8f] * 19), 0x0c)
+        self.assertEqual(self.filenames[-1], b'D1:*.*')
+        self.keys(0x0c)
+        self.assertEqual(self.filenames[-1], b'D1:LAST.ANT')
+        self.keys(0x23)  # decline overwrite
+        self.assertEqual(self.files[b'D1:LAST.ANT'], original)
+
+    def test_directory_failure_returns_to_typed_filename(self):
+        original = self.project()
+        self.files[b'D1:ONLY.ANT'] = original
+        self.open_errors[b'D1:*.*'] = 146  # directory mode unavailable
+        self.keys(0x80, 0x95)
+        self.assertEqual(self.mem[0x350], 255)
+        self.keys(0x1c, 0x08, 0x23, 0x00, 0x2b, 0x0c)  # Esc, ONLY, Return
+        self.assertEqual(self.current_file(), b'D1:ONLY.ANT')
+        self.assertEqual(self.project(), original)
 
     def test_custom_name_editing_and_overwrite(self):
         # Ignore a leading digit, accept shifted A, backspace B, enforce 8.3.
@@ -478,6 +530,14 @@ class NativeTrackerTests(unittest.TestCase):
         self.assertEqual(self.files, {b'D1:TRACKER.ANT': old})
         self.assertEqual(self.mem[0x240b], 5)
         self.assertTrue(self.mem[0x2446])
+        # Wait for the next keyboard poll. Drawing an XE pattern can
+        # temporarily map a bank after the failed save has returned.
+        for _ in range(2000):
+            if self.mem[self.mpu.pc:self.mpu.pc+3] == [0xad, 0xfc, 0x02]:  # LDA CH
+                break
+            self.run_cpu(1)
+        else:
+            self.fail('Editor did not return to the keyboard poll')
         self.assertEqual(self.mem[0xd301], 255)
 
     def test_disk_errors_keep_active_name_and_project(self):

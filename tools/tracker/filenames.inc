@@ -91,6 +91,8 @@ close_prompt:
     jmp switch_view
 
 file_key:
+    lda directory_active
+    jne directory_key
     cpy #$1c                    ; Esc
     jeq close_prompt
     lda file_confirm
@@ -104,8 +106,10 @@ file_key:
     jne @ignore
     jmp submit_file
 @edit:
+    cpy #$95                    ; Ctrl+B lists files on D1
+    jeq browse_directory
     cpy #$0c
-    jeq @enter
+    jeq submit_target
     cpy #$2c                    ; Tab selects the legacy suffix for reads
     jeq @tab
     cpy #$34
@@ -159,15 +163,6 @@ file_key:
     cmp #'V'
     beq @old
     bne @ant
-@enter:
-    lda name_len
-    beq @ignore
-    lda file_mode
-    cmp #8
-    jeq submit_file
-    lda dirty
-    jeq submit_file
-    jmp confirm_file
 @tab:
     lda file_mode
     cmp #4
@@ -184,6 +179,18 @@ file_key:
 @ant:
     jsr use_ant
     jmp draw_prompt
+@ignore:
+    rts
+
+submit_target:
+    lda name_len
+    beq @ignore
+    lda file_mode
+    cmp #8
+    jeq submit_file
+    lda dirty
+    jeq submit_file
+    jmp confirm_file
 @ignore:
     rts
 
@@ -333,7 +340,7 @@ prompts:
 save_title: .asciiz "SAVE   TYPE 1-8 CHARS OR KEEP NAME"
 dirty_title: .asciiz "DISCARD UNSAVED EDITS AND LOAD?"
 overwrite_title: .asciiz "OVERWRITE THIS FILE?"
-hint_load: .asciiz "ENTER LOAD   TAB EXTENSION   ESC BACK"
-hint_save: .asciiz "ENTER SAVE   A-Z THEN A-Z/0-9   ESC"
+hint_load: .asciiz "C-B FILES   ENTER LOAD   TAB ANT/V35"
+hint_save: .asciiz "C-B FILES   ENTER SAVE   ESC BACK"
 hint_yes: .asciiz "Y YES   N OR ESC CANCEL"
 .assert *-prompts <= 256, error, "Prompt text exceeds one index"

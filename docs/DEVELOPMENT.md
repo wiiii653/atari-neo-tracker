@@ -34,6 +34,8 @@ The native app version is V041. The [ANT format specification](ANT-FORMAT.md)
 describes the V037 project layout. The original playback engine is v035.
 The Atari filename prompt lives in `tools/tracker/filenames.inc`, disk I/O
 and validation in `projects.inc` and `save.inc`, and the browser reader in `music.js`.
+The native D1 picker is in `directory.inc`. It reads DOS-format records
+through CIO and uses staging memory while playback is stopped.
 
 For a new build, test the ZIP in an empty folder. Load the example, make a
 change in each editor and save under a new name. Check the saved song after

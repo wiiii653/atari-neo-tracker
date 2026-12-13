@@ -247,6 +247,7 @@ disk_done:
     jmp init_sound
 
 .include "save.inc"
+.include "directory.inc"
 
 read_base:
     jsr defaults

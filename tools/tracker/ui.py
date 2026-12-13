@@ -168,7 +168,7 @@ def screens():
         (3, 22, 'SONG', ['L END  A REPEAT', 'SH A SET PAT', 'BS REMOVE',
           'ENTER OPEN PAT', '<> JUMP 16', '0-9 DISK SLOT']),
         (11, 22, 'EDIT + DISK', ['^Z/Y UNDO/REDO', '^C/V COPY/PASTE', 'SH I PREV INST',
-          '^S SAVE AS', '^L LOAD FILE', '^N NEW', '^D EXAMPLE', '* UNSAVED']),
+          '^S SAVE AS', '^L LOAD/^B FILES', '^N NEW', '^D EXAMPLE', '* UNSAVED']),
     ]:
         help_screen.put(y, x, list(map(cap, title)))
         for i, line in enumerate(rows):

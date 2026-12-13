@@ -165,10 +165,18 @@ file. The prompt shows the proposed filename until the operation succeeds.
 | --- | --- |
 | Ctrl+S | Open Save. Type a new name to save a copy, or keep the current name. |
 | Ctrl+L | Open Load. Enter the song name or keep the suggested name. |
+| Ctrl+B in Load or Save | Browse the projects on D1. |
 | Return | Use the displayed filename. Disk access stops playback. |
 | Backspace | Remove the last character of the name. |
 | Tab in Load | Switch between `.ANT` and `.V35`. |
 | Esc | Cancel the prompt. |
+
+In the file list, use **Up / Down** to scroll and **Return** to select a
+project. Load shows up to 128 `.ANT` and `.V35` files. Save shows `.ANT`
+files and puts the selected name in the Save prompt for review. **Esc**
+returns to the filename prompt. The picker uses the DOS directory listing
+on D1. If your handler cannot list the directory, type the filename in
+the prompt.
 
 Use **one to eight letters or digits**, starting with a letter. The first
 letter replaces the suggested name. The tracker uses uppercase and adds
