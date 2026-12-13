@@ -1100,6 +1100,13 @@ transport:
     lda #0
     sta play_pos
 restart_transport:
+    ; Both song start commands follow the playing bar. P loops the
+    ; selected pattern without changing the editor's Follow setting.
+    lda playing
+    cmp #1
+    bne :+
+    sta follow
+:
     ; Start with the same silent register image as the offline compiler.
     ; Old preview frequencies must not leak into rests in the new song.
     lda #0

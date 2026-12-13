@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-KIT = ROOT / 'build/tracker-v041-beta.3.zip'
+KIT = ROOT / 'build/tracker-v041-beta.4.zip'
 SONG = ROOT / 'examples/orbit/ORBIT.ANT'
 KEYS = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (
     0x3f, 0x15, 0x12, 0x3a, 0x2a, 0x38, 0x3d, 0x39, 0x0d, 0x01, 0x05, 0x00, 0x25,

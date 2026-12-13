@@ -2,7 +2,7 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download V041 Public Beta 3](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.3.zip)** · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download V041 Public Beta 4](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.4.zip)** · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
@@ -18,6 +18,10 @@ Follow the [user manual](docs/MANUAL.md) or [print the ten-page PDF](docs/Atari-
 Pages 3 and 4 walk through **Orbit**, an original four-bar loop entered entirely in Atari800.
 The kit includes [ORBIT.ANT](examples/orbit/ORBIT.ANT), the [standalone player](examples/orbit/ORBIT.XEX)
 and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctrl+L**, type **ORBIT**, press **Return**, then **Space**.
+
+## Public Beta 4
+
+**Follow** turns on whenever you start a song with **Space** or **Shift+Space**. The Pattern and Song views track the playing bar. Press **Shift+W** to stay on a bar while you edit, then press it again to resume following.
 
 ## Public Beta 3
 
@@ -39,7 +43,7 @@ and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctr
 
 The kit includes [LESSIKNO.ANT](examples/the-less-i-know-the-better/LESSIKNO.ANT). Mount it on writable **D1**, then press **Ctrl+L**, **Ctrl+B**, and select **LESSIKNO.ANT**. The full song requires a 130XE or compatible expansion.
 
-1. Unzip the Beta 3 kit into a new folder. Set the emulator to **PAL**, enable **stereo POKEY**, disable BASIC and mount that folder as writable **D1**.
+1. Unzip the Beta 4 kit into a new folder. Set the emulator to **PAL**, enable **stereo POKEY**, disable BASIC and mount that folder as writable **D1**.
 2. Run `TRACKER.XEX` and load the project for your machine.
 
 | Machine | Project | Keys after startup |
@@ -47,7 +51,7 @@ The kit includes [LESSIKNO.ANT](examples/the-less-i-know-the-better/LESSIKNO.ANT
 | 130XE or compatible expansion | `TRACKER.ANT` · all 160 bars | **Ctrl+L**, **Return** |
 | 64 KiB 800XL | `TRACKER1.ANT` · first 32 bars | **Q**, **1**, **Ctrl+L**, **Return** |
 
-3. Press **Space** to play. **Shift+W** follows the current pattern. **P** loops a pattern from the Pattern or Instrument view.
+3. Press **Space** to play. The editor follows automatically. **Shift+W** toggles Follow. **P** loops a pattern from the Pattern or Instrument view.
 4. To save a copy, press **Ctrl+S**, type **REMIX** and press **Return**. The tracker writes `D1:REMIX.ANT`. Press **Y** only if you want to replace an existing file.
 
 For Atari800 on Linux, run this from the unpacked folder after enabling stereo in the sound settings. Use `-xl` in place of `-xe` for the 800XL.
@@ -73,7 +77,7 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 ## Build and verification
 
-With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v041-beta.3.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
+With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v041-beta.4.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
 V041 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 

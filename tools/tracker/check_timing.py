@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v041-beta.3.zip'
+KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v041-beta.4.zip'
 LINES = 312
 PERIOD = 78
 FRAME_BYTES = LINES * 18
@@ -107,15 +107,22 @@ def check_full_song(work, project):
     # to the next channel and pattern at the end of each cycle.
     commands = [0x92, 0x90, 0x97, 0xab, 0x2a, 0x92, 0x90, 0x97, 0xab,
                 0x0d, 0x2e, 0x52, 0x50, 0x97, 0xab, 0x87, 0x37]
-    edits = {360+i*9: commands[i % len(commands)] for i in range(1650)}
-    observed = record(work, '-xe', edits, PLAY+100+len(expected)//72, PERIOD)
-    # Allow for the OS keyboard delay at start. The first note opens
-    # with zero volume, so include the distortion bits when synchronizing.
-    offset = next(i for i in range(0, len(observed), 18)
-                  if any(observed[i+reg] for reg in CONTROLS))
-    if observed[offset:offset+len(expected)] != expected:
-        raise AssertionError('Full-song register mismatch during live edits')
-    print(f'Full song passed, {len(expected)//18} stereo ticks with {len(edits)} key events')
+    # Follow can move to another pattern between a copy and a paste.
+    # Exercise it with navigation and copy, then use Shift+W to keep
+    # the original live-edit stress test's copy/paste targets paired.
+    navigation = [0x92, 0x2a, 0x0d, 0x92, 0x2f, 0x2e, 0x52, 0x87, 0x37]
+    for label, sequence in [('Follow', navigation), ('live edits', commands)]:
+        events = {360+i*9: sequence[i % len(sequence)] for i in range(1650)}
+        if sequence is commands:
+            events[PLAY+5] = 0x6e  # Shift+W
+        observed = record(work, '-xe', events, PLAY+100+len(expected)//72, PERIOD)
+        # Allow for keyboard dispatch delay. The opening note starts at
+        # zero volume, so include the distortion bits when synchronizing.
+        offset = next(i for i in range(0, len(observed), 18)
+                      if any(observed[i+reg] for reg in CONTROLS))
+        if observed[offset:offset+len(expected)] != expected:
+            raise AssertionError(f'Full-song register mismatch during {label}')
+        print(f'{label} passed, {len(expected)//18} stereo ticks with {len(events)} key events')
 
 
 def main():

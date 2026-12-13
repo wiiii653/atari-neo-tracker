@@ -692,6 +692,34 @@ class NativeTrackerTests(unittest.TestCase):
                 self.keys(0xab)  # redo the real edit
                 self.assertEqual(self.project()[offset], changed)
 
+    def test_song_starts_following_and_can_be_unlinked_during_playback(self):
+        pattern, position, follow = 0x2400, 0x2427, 0x2445
+        self.keys(0xba, 0x0c)  # built-in order 0, 1, 0, 2
+        song = self.project()
+        self.keys(0x37, 0x21)  # browse pattern 1, then play from the start
+        self.assertEqual((self.mem[follow], self.mem[pattern]), (1, 0))
+
+        def next_bar():
+            self.mem[0x2408:0x240a] = [15, 23]  # final tick of row 15
+            self.interrupt(1)
+            self.interrupt(2)
+            self.run_cpu(6200)
+
+        next_bar()
+        self.assertEqual((self.mem[position], self.mem[pattern]), (1, 1))
+        self.keys(0x6e)  # Shift+W leaves the editor on bar 2
+        next_bar()
+        self.assertEqual((self.mem[follow], self.mem[position], self.mem[pattern]), (0, 1, 1))
+        self.keys(0x61)  # Shift+Space restarts at the selected position
+        self.assertEqual((self.mem[follow], self.mem[position]), (1, 1))
+        next_bar()
+        self.assertEqual((self.mem[position], self.mem[pattern]), (2, 0))
+        self.keys(0x6e, 0x21, 0x0a)  # disable, stop, loop this pattern
+        self.assertEqual(self.mem[follow], 0)
+        self.keys(0x21, 0x21)  # stop the loop, start song again
+        self.assertEqual((self.mem[follow], self.mem[position]), (1, 0))
+        self.assertEqual(self.project(), song)
+
     def test_last_position_tempo_and_solo(self):
         self.keys(0x36, 0x2c, 0x17, 0x68, 0x2f, 0x8e, 0x7f, 0x15, 0x3e, 0x61)
         song = self.project()

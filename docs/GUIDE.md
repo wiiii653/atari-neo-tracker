@@ -20,7 +20,7 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 | 130XE or compatible expansion | Ctrl+L, Return | 160 patterns, 00–9F |
 | 64 KiB 800XL | Q, 1, Ctrl+L, Return | 32 patterns, 00–1F |
 
-Press **Space** to play. **Shift+W** follows the playing pattern. Press
+Press **Space** to play with Follow on. **Shift+W** toggles Follow. Press
 **/** to see shortcuts. To save a copy, press **Ctrl+S**, type **REMIX**
 and press **Return**. This creates `D1:REMIX.ANT` in a fresh kit.
 
@@ -77,7 +77,7 @@ SH mean Ctrl and Shift.
 | --- | --- |
 | Space | Play from the beginning or stop playback. |
 | Shift+Space | Start at the selected song position. |
-| Shift+W | Follow song playback in the order and pattern editors. Turn this off to edit another bar. |
+| Shift+W | Toggle Follow in Song and Pattern. Space and Shift+Space start each song with Follow on. Turn it off to edit another bar. |
 | Ctrl+Z / Ctrl+Y | Undo or redo up to eight edits, including order, tempo and instrument changes. |
 | / | Open or close the shortcut reference. |
 

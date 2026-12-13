@@ -25,7 +25,7 @@ make check PYTHON=.venv/bin/python
 | --- | --- |
 | `make tracker-native` | `build/v035-tracker-native.xex` |
 | `make tracker` | `build/v035-tracker.html` |
-| `make all` | Both editors and `build/tracker-v041-beta.3.zip` |
+| `make all` | Both editors and `build/tracker-v041-beta.4.zip` |
 | `make check` | Native editing, memory, interrupt and export tests |
 | `make check-orbit` | Compose Orbit in Atari800, verify playback and test V041 saves, Link and capacity |
 | `make check-timing` | Atari800 stereo recording comparisons |
