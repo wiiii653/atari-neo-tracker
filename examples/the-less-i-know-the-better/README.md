@@ -6,11 +6,12 @@ The editable score was reconstructed from the release 135 Atari demo’s stereo 
 
 | File | Where to open it | Contents |
 | --- | --- | --- |
+| [LESSIKNO.ANT](LESSIKNO.ANT) | Native editor, **Ctrl+L**, type **LESSIKNO**, **Return** | Full 160-bar arrangement for the 130XE or compatible expansion |
 | [TRACKER.ANT](TRACKER.ANT) | Native editor, slot 0 | All 160 patterns on a 130XE or compatible expansion |
 | [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | The first 32 patterns for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.2.zip) includes the editors and these three projects. The shortcuts below use the original filenames on D1.
+The [V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.2.zip) includes the editors, TRACKER.ANT, TRACKER1.ANT and the browser project. LESSIKNO.ANT is a standalone download with the same song data as TRACKER.ANT. The preset shortcuts below use the kit filenames on D1.
 
 ## Explore the arrangement
 
@@ -20,6 +21,6 @@ The [V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main
 4. Press **P** to loop it. Move the cursor to a voice and press **Shift+R** to solo it. Press **Shift+R** again to hear the full mix.
 5. On a note, press **Return** to pick its instrument. Press **E** to edit the envelope. All notes using that instrument share your changes. **Ctrl+Z** undoes an edit.
 
-For a player XEX with the Atari patches, open `export.html`, choose **Native file → XEX**, and select one of the two native files. The browser JSON project has its own sound palette.
+For a player XEX with the Atari patches, open `export.html`, choose **Native file → XEX**, and select an .ANT file. The browser JSON project has its own sound palette.
 
 [Full controls](../../docs/GUIDE.md) · [Back to Atari Neo Tracker](../../README.md)

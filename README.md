@@ -32,6 +32,8 @@ and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctr
 
 ## Play the Tame Impala arrangement
 
+Download the full editable demo arrangement as [LESSIKNO.ANT](examples/the-less-i-know-the-better/LESSIKNO.ANT). Copy it to writable **D1**, then press **Ctrl+L**, type **LESSIKNO**, and press **Return**. The full song requires a 130XE or compatible expansion.
+
 1. Unzip the kit into a new folder. Set the emulator to **PAL**, enable **stereo POKEY**, disable BASIC and mount that folder as writable **D1**.
 2. Run `TRACKER.XEX` and load the project for your machine.
 
