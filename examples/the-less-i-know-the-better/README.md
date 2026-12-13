@@ -2,7 +2,7 @@
 
 **Tame Impala · Atari stereo POKEY arrangement · 128 BPM · 160 bars · 5 minutes**
 
-The editable score was reconstructed from the release 135 Atari demo’s stereo register data and note timing. Note starts are quantized to sixteenth notes. The instrument envelopes approximate the demo. No studio recording is needed to play the song.
+The editable score comes from the release 135 Atari demo’s stereo POKEY data and note timing. **LESSIKNO.ANT** uses envelopes fitted to the demo’s bass and percussion, including separate cells for some bass releases and kick tails. It uses standard Neo Tracker notes and instruments and opens in Beta 2. Playback still uses the sixteenth-note grid and approximates the original register stream.
 
 ## Music credits
 
@@ -15,11 +15,11 @@ The editable score was reconstructed from the release 135 Atari demo’s stereo 
 | File | Where to open it | Contents |
 | --- | --- | --- |
 | [LESSIKNO.ANT](LESSIKNO.ANT) | Native editor, **Ctrl+L**, type **LESSIKNO**, **Return** | Full 160-bar arrangement for the 130XE or compatible expansion |
-| [TRACKER.ANT](TRACKER.ANT) | Native editor, slot 0 | All 160 patterns on a 130XE or compatible expansion |
-| [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | The first 32 patterns for an 800XL |
+| [TRACKER.ANT](TRACKER.ANT) | Native editor, slot 0 | Earlier Beta 2 conversion, all 160 patterns on a 130XE or compatible expansion |
+| [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | First 32 patterns of the Beta 2 conversion for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.2.zip) includes the editors, TRACKER.ANT, TRACKER1.ANT and the browser project. LESSIKNO.ANT is a standalone download with the same song data as TRACKER.ANT. The preset shortcuts below use the kit filenames on D1.
+The [V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.2.zip) includes the editors, TRACKER.ANT, TRACKER1.ANT and the browser project. Download LESSIKNO.ANT separately for the revised sound. The preset shortcuts below use the kit filenames on D1.
 
 ## Explore the arrangement
 
