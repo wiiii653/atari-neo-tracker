@@ -384,6 +384,21 @@ class NativeTrackerTests(unittest.TestCase):
         self.keys(0x23)  # decline overwrite
         self.assertEqual(self.files[b'D1:LAST.ANT'], original)
 
+    def test_directory_picker_keeps_antic_in_base_ram(self):
+        self.boot(XeMemory())
+        self.keys(0x36)  # Previous pattern from 0 wraps to XE pattern 159.
+        self.assertEqual(self.mem[0x2400], 159)
+        self.directory_records = [b'  ORBIT   ANT 023\x9b']
+        self.keys(0x80, 0x95)
+        display_list = self.mem[0x230] | self.mem[0x231] << 8
+        self.assertEqual(self.mem[display_list + 5], 0x60)
+        for _ in range(5000):
+            self.mpu.step()
+            self.assertEqual(self.mem[0xd301], 0xff, 'XE bank mapped during file picker')
+        self.keys(0x1c, 0x1c)
+        self.assertEqual(self.mem[display_list + 5], 0x30)
+        self.assertEqual(self.mem[0x2400], 159)
+
     def test_directory_failure_returns_to_typed_filename(self):
         original = self.project()
         self.files[b'D1:ONLY.ANT'] = original

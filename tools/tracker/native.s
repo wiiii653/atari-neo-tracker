@@ -1126,6 +1126,10 @@ restart_transport:
 
 ; Incremental refresh keeps the keyboard responsive during playback.
 draw:
+    ; The directory uses base RAM in the XE window. Skip background
+    ; pattern drawing so ANTIC always reads the directory from base RAM.
+    lda directory_active
+    jne header
     lda view
     cmp #3
     jeq header

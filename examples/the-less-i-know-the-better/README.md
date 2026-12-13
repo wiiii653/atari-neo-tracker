@@ -17,7 +17,7 @@ The editable score comes from the release 135 Atari demo’s stereo POKEY data a
 | [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | First 32 patterns of the revised arrangement for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V041 Beta 4 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.4.zip) includes the editors and these projects. The preset shortcuts below use the kit filenames on D1.
+The [V041 Beta 5 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.5.zip) includes the editors and these projects. The preset shortcuts below use the kit filenames on D1.
 
 ## Explore the arrangement
 

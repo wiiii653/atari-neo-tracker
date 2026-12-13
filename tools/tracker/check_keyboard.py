@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
 
-KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v041-beta.4.zip'
+KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v041-beta.5.zip'
 
 
 def main():
