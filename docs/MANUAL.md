@@ -277,6 +277,8 @@ In Q, **0** selects TRACKER.ANT. **1** through **9** select TRACKER1.ANT through
 
 ### Load a project
 
+In Beta 3, press **Ctrl+L**, then **Ctrl+B** to list the projects on D1. Use **Up / Down** to choose a file and **Return** to open it. **Esc** returns to the filename prompt. In Save, **Ctrl+B** copies the selected name into the Save prompt for review.
+
 Press **Ctrl+L**, type the name and press **Return**. Press **Y** only if you can discard unsaved changes. A failed read leaves the current song in memory. When the .ANT file is missing, Load tries .V35. Press **Tab** in Load to select .V35 explicitly. Saving writes the V037 layout with the .ANT extension.
 
 **If a write fails**, keep the editor running. Check free space or mount a different writable disk on D1. Save under a fresh name and wait for SAVED before restarting.

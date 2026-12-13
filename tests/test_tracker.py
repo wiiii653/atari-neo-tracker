@@ -42,6 +42,7 @@ class TrackerTests(unittest.TestCase):
         files = projects()
         full = files['TRACKER.ANT']
         short = files['TRACKER1.ANT']
+        self.assertEqual(full, files['LESSIKNO.ANT'])
         self.assertEqual((len(full), len(short)), (31241, 6665))
         for song, length in [(full, 160), (short, 32)]:
             self.assertEqual(song[:4], b'V037')

@@ -8,12 +8,12 @@ EXAMPLES = ROOT / 'examples/the-less-i-know-the-better'
 
 
 def projects():
-    return {name: (EXAMPLES / name).read_bytes() for name in ('TRACKER.ANT', 'TRACKER1.ANT')}
+    return {name: (EXAMPLES / name).read_bytes() for name in ('LESSIKNO.ANT', 'TRACKER.ANT', 'TRACKER1.ANT')}
 
 
 def build_kit():
     build = ROOT / 'build'
-    output = build / 'tracker-v041-beta.2.zip'
+    output = build / 'tracker-v041-beta.3.zip'
     files = {
         'TRACKER.XEX': (build / 'v035-tracker-native.xex').read_bytes(),
         'export.html': (build / 'v035-tracker.html').read_bytes(),
@@ -21,6 +21,7 @@ def build_kit():
         'ANT-FORMAT.md': (ROOT / 'docs/ANT-FORMAT.md').read_bytes(),
         'MANUAL.md': (ROOT / 'docs/MANUAL.md').read_bytes(),
         'Atari-Neo-Tracker-V041-Manual.pdf': (ROOT / 'docs/Atari-Neo-Tracker-V041-Manual.pdf').read_bytes(),
+        'LESSIKNO-CREDITS.md': (EXAMPLES / 'LESSIKNO-CREDITS.md').read_bytes(),
         **projects(),
     }
     for name in ('ORBIT.ANT', 'ORBIT.XEX', 'Orbit.mp3'):

@@ -154,8 +154,8 @@ cover both capacities. SHA-256 values apply to the unpacked files.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `TRACKER1.ANT` | 6,665 | `ecf3d0f275f2e6f3236c8063843440b6830295e2873e4aaa5cd5b37faeef37fc` |
-| `TRACKER.ANT` | 31,241 | `d69fe2eb979cdd36ee3f9965065841096090b12f202a189f0c091f4bd68ac116` |
+| `TRACKER1.ANT` | 6,665 | `63d7461f1a206f943b21cbc345a0e116747e8f969ead1da60fd08e2462db6e3e` |
+| `LESSIKNO.ANT`, `TRACKER.ANT` | 31,241 | `fe349e3cfa6910cf18126ea7659aa9b462be02ce2889252df3d53fd8d89ccc52` |
 
 The [Orbit lesson](https://github.com/wiiii653/atari-neo-tracker/tree/main/examples/orbit)
 adds a 6,665-byte example with three patterns in the order 00, 01, 00, 02.

@@ -6,20 +6,18 @@ The editable score comes from the release 135 Atari demo’s stereo POKEY data a
 
 ## Music credits
 
-- **Original song** — “The Less I Know The Better,” written by Kevin Parker and performed by Tame Impala. [Original recording credits](https://www.youtube.com/watch?v=PvM79DJ2PmM)
-- **Atari POKEY arrangement** — Ognjen and Codex, as credited in the Atari demo.
-- **MIDI score used by the demo** — `The Less I Know The Better.mid`, MidiShow item 200337, uploaded by Onam1TheR3vival. MidiShow lists the MIDI’s first track as `SUPREMEMIDI©2021`. [MIDI source](https://www.midishow.com/en/midi/the-less-i-know-the-better-midi-download-200337)
+[Original song, Atari arrangement and MIDI source](LESSIKNO-CREDITS.md)
 
 ## Project files
 
 | File | Where to open it | Contents |
 | --- | --- | --- |
 | [LESSIKNO.ANT](LESSIKNO.ANT) | Native editor, **Ctrl+L**, type **LESSIKNO**, **Return** | Full 160-bar arrangement for the 130XE or compatible expansion |
-| [TRACKER.ANT](TRACKER.ANT) | Native editor, slot 0 | Earlier Beta 2 conversion, all 160 patterns on a 130XE or compatible expansion |
-| [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | First 32 patterns of the Beta 2 conversion for an 800XL |
+| [TRACKER.ANT](TRACKER.ANT) | Native editor, slot 0 | Same revised song data as LESSIKNO.ANT |
+| [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | First 32 patterns of the revised arrangement for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.2.zip) includes the editors, TRACKER.ANT, TRACKER1.ANT and the browser project. Download LESSIKNO.ANT separately for the revised sound. The preset shortcuts below use the kit filenames on D1.
+The [V041 Beta 3 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.3.zip) includes the editors and these projects. The preset shortcuts below use the kit filenames on D1.
 
 ## Explore the arrangement
 
