@@ -277,7 +277,7 @@ In Q, **0** selects TRACKER.ANT. **1** through **9** select TRACKER1.ANT through
 
 ### Load a project
 
-Press **Ctrl+L**, then **Ctrl+B** to list the projects on D1. Use **Up / Down** to choose a file and **Return** to open it. **Esc** returns to the filename prompt. In Save, **Ctrl+B** copies the selected name into the Save prompt for review.
+Press **Ctrl+L**, then **Ctrl+B** to list the projects on D1. The prompt shows this shortcut as **C-B FILES**. Use **Up / Down** to choose a file and **Return** to open it. **Esc** returns to the filename prompt. In Save, **Ctrl+B** copies the selected name into the Save prompt for review.
 
 Press **Ctrl+L**, type the name and press **Return**. Press **Y** only if you can discard unsaved changes. A failed read leaves the current song in memory. When the .ANT file is missing, Load tries .V35. Press **Tab** in Load to select .V35 explicitly. Saving writes the V037 layout with the .ANT extension.
 
@@ -304,6 +304,7 @@ The browser’s **Open** and **Save** buttons use its own .v035.json songs. That
 | Symptom | What to check |
 | --- | --- |
 | DISK ERROR | Check the name, D1 mapping, free space and write access. For the Linux command on page 1, start in the folder containing the files. Try saving to a new name. |
+| Garbled file picker | Press **Esc** to close it. Beta 5 fixes this display issue on extended-memory patterns. |
 | BAD FILE | Check that the file is a complete native project. Renaming a JSON or XEX file cannot convert it. Try a backup. |
 | NEEDS 130XE | Open this song on an expanded machine. If you have just crossed the XL limit while editing, undo the change before saving. Check the pattern count in Save. See page 10. |
 | The song is silent | Check stereo POKEY, mute and solo. Open the first position with Q and Return. Make sure a real note starts the phrase and the assigned instrument has audible volume. |

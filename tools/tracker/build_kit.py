@@ -13,8 +13,10 @@ def projects():
 
 def build_kit():
     build = ROOT / 'build'
-    output = build / 'tracker-v041-beta.5.zip'
+    output = build / 'tracker-v041-beta.6.zip'
     files = {
+        'LICENSE': (ROOT / 'LICENSE').read_bytes(),
+        'LICENSING.md': (ROOT / 'LICENSING.md').read_bytes(),
         'TRACKER.XEX': (build / 'v035-tracker-native.xex').read_bytes(),
         'export.html': (build / 'v035-tracker.html').read_bytes(),
         'README.md': (ROOT / 'docs/GUIDE.md').read_bytes(),

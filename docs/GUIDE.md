@@ -159,13 +159,13 @@ The pattern and instrument clipboards are independent.
 Use a writable D1 drive. The name in the bottom strip is the current
 file. The prompt shows the proposed filename until the operation succeeds.
 
-![Saving an arrangement as IMPALA.ANT on D1](screenshots/save-as.png)
+![The D1 project picker listing ORBIT.ANT, TRACKER.ANT and LESSIKNO.ANT](screenshots/file-picker.png)
 
 | Key | Action |
 | --- | --- |
 | Ctrl+S | Open Save. Type a new name to save a copy, or keep the current name. |
 | Ctrl+L | Open Load. Enter the song name or keep the suggested name. |
-| Ctrl+B in Load or Save | Browse the projects on D1. |
+| Ctrl+B in Load or Save | Browse the projects on D1. The prompt shows this shortcut as C-B FILES. |
 | Return | Use the displayed filename. Disk access stops playback. |
 | Backspace | Remove the last character of the name. |
 | Tab in Load | Switch between `.ANT` and `.V35`. |
@@ -176,7 +176,7 @@ project. Load shows up to 128 `.ANT` and `.V35` files. Save shows `.ANT`
 files and puts the selected name in the Save prompt for review. **Esc**
 returns to the filename prompt. The picker uses the DOS directory listing
 on D1. If your handler cannot list the directory, type the filename in
-the prompt.
+the prompt. If the picker displays garbled text on an extended-memory pattern in Beta 4, press **Esc** to close it and update TRACKER.XEX to Beta 5 or later.
 
 Use **one to eight letters or digits**, starting with a letter. The first
 letter replaces the suggested name. The tracker uses uppercase and adds
