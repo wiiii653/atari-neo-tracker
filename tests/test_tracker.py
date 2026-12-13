@@ -607,6 +607,30 @@ class NativeTrackerTests(unittest.TestCase):
         self.interrupt(2)
         self.assertEqual(self.mem[0xd203], 0)
 
+    def test_tempo_limits_preserve_clean_state_and_redo(self):
+        faster, slower = 0x2d, 0x2b
+        for offset, limit, blocked, allowed, changed in (
+                (self.TEMPO, 250, faster, slower, 249),
+                (self.TEMPO, 40, slower, faster, 41),
+                (4, 12, faster, slower, 13),
+                (4, 75, slower, faster, 74)):
+            with self.subTest(limit=limit):
+                self.boot()
+                self.mem[self.PROJECT + offset] = limit
+                original = self.project()
+                self.keys(0x2f, blocked)  # Song, then T or Y
+                self.assertEqual(self.project(), original)
+                self.assertEqual(self.mem[0x2446], 0)  # clean
+                self.assertEqual(self.mem[0x244a], 0)  # no undo entry
+                self.keys(allowed)
+                self.assertEqual(self.project()[offset], changed)
+                self.assertEqual(self.mem[0x2446], 1)
+                self.keys(0x97, blocked)  # undo and try to cross the limit
+                self.assertEqual(self.project(), original)
+                self.assertEqual(self.mem[0x244b], 1)
+                self.keys(0xab)  # redo the real edit
+                self.assertEqual(self.project()[offset], changed)
+
     def test_last_position_tempo_and_solo(self):
         self.keys(0x36, 0x2c, 0x17, 0x68, 0x2f, 0x8e, 0x7f, 0x15, 0x3e, 0x61)
         song = self.project()

@@ -1023,32 +1023,34 @@ softer:
     dec volume
     rts
 faster:
-    jsr remember_order
     lda BPM
     beq @ticks
     cmp #250
     bcs @done
+    jsr remember_order
     inc BPM
     rts
 @ticks:
     lda PROJECT+4
     cmp #12
     beq @done
+    jsr remember_order
     dec PROJECT+4
 @done:
     rts
 slower:
-    jsr remember_order
     lda BPM
     beq @ticks
     cmp #40
     beq @done
+    jsr remember_order
     dec BPM
     rts
 @ticks:
     lda PROJECT+4
     cmp #75
     beq @done
+    jsr remember_order
     inc PROJECT+4
 @done:
     rts
