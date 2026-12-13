@@ -177,6 +177,11 @@ class NativeTrackerTests(unittest.TestCase):
         self.files = {}
         self.path = b'D1:TRACKER.ANT'
         self.open_errors = {}
+        self.write_error = None
+        self.close_error = False
+        self.corrupt_read = None
+        self.rename_failures = set()
+        self.fail_delete = False
         self.filenames = []
         self.run_cpu(105000 if memory is not None else 65000)
 
@@ -214,21 +219,48 @@ class NativeTrackerTests(unittest.TestCase):
                 if self.path in self.open_errors:
                     self.mpu.y = self.open_errors[self.path]
                 elif self.mem[0x35a] == 8:
-                    self.assertTrue(self.path.endswith(b'.ANT'))
+                    self.assertTrue(self.path.endswith((b'.ANT', b'.TMP')))
+                    self.assertNotIn(self.path, self.files, 'write-open would truncate an existing file')
                     self.disk = b''
                 elif self.path not in self.files:
                     self.mpu.y = 170
+            elif command in (32, 33):
+                self.assertEqual(self.mem[0x350], 255)
+                spec = bytes(self.mem[addr:addr+29]).split(b"\x9b")[0]
+                if command == 32:
+                    old, name = spec.split(b',')
+                    new = b'D1:' + name
+                    if (old, new) in self.rename_failures or old not in self.files:
+                        self.mpu.y = 144
+                    else:
+                        self.assertNotIn(new, self.files)
+                        self.files[new] = self.files.pop(old)
+                        self.path = new
+                elif self.fail_delete or spec not in self.files:
+                    self.mpu.y = 144
+                else:
+                    del self.files[spec]
             elif command == 12:
+                if self.close_error and self.mem[0x35a] == 8:
+                    self.mpu.y = 162
                 self.mem[0x350] = 255
             elif command == 11:
-                self.disk = self.disk[:self.offset] + bytes(self.mem[addr:addr+size])
-                self.offset += size
+                if self.write_error is not None:
+                    self.mpu.y = self.write_error
+                else:
+                    self.disk = self.disk[:self.offset] + bytes(self.mem[addr:addr+size])
+                    self.offset += size
             elif command == 7:
                 data = self.disk[self.offset:self.offset+size]
+                if self.corrupt_read is not None and self.offset <= self.corrupt_read < self.offset+len(data):
+                    data = bytearray(data)
+                    data[self.corrupt_read - self.offset] ^= 1
                 self.mem[addr:addr+len(data)] = data
                 self.offset += len(data)
                 if len(data) < size:
                     self.mpu.y = 136
+                elif self.offset == len(self.disk):
+                    self.mpu.y = 3  # successful final read on Atari800
             self.mpu.pc = self.mpu.stPopWord() + 1
 
     def interrupt(self, tick):
@@ -313,7 +345,7 @@ class NativeTrackerTests(unittest.TestCase):
         # Ignore a leading digit, accept shifted A, backspace B, enforce 8.3.
         self.keys(0x17, 0xbe, 0x1e, 0x7f, 0x15, 0x34, *([0x1f]*7), 0x12, 0x0c)
         path = b'D1:A1111111.ANT'
-        self.assertEqual(self.filenames, [path, path])
+        self.assertEqual(self.filenames, [path, path, path])
         original = self.files[path]
         self.assertEqual(self.current_file(), path)
         self.keys(0x16, 0xbe, 0x12, 0x1c)  # cancel Save As
@@ -350,6 +382,103 @@ class NativeTrackerTests(unittest.TestCase):
         self.assertEqual(self.filenames[-1], legacy)
         self.assertEqual(self.project(), old)
         self.assertEqual(self.files[legacy], old)
+
+    def test_disk_full_during_overwrite_allows_save_as(self):
+        self.keys(0x17, 0xbe, 0x0c)  # save a note to TRACKER.ANT
+        self.keys(0x16, 0xbe, 0x0c)  # add a note and request overwrite
+        edited = self.project()
+        self.assertNotEqual(self.disk, edited)
+        original = self.disk
+        self.write_error = 162  # CIO disk full after write-open
+        self.keys(0x2b)
+        self.assertEqual(self.mem[0x2400+11], 5)  # DISK ERROR
+        self.assertNotEqual(self.mem[0x2400+70], 0)  # still dirty
+        self.assertEqual(self.project(), edited)
+        self.assertEqual(self.files, {b'D1:TRACKER.ANT': original})
+        self.write_error = None
+        self.keys(0xbe, 0x3f, 0x0c)
+        self.assertEqual(self.files[b'D1:A.ANT'], edited)
+        self.assertEqual(self.mem[0x2400+70], 0)
+
+    def test_verified_replace_and_rename_recovery(self):
+        ant, tmp, bak = (b'D1:TRACKER.' + ext for ext in (b'ANT', b'TMP', b'BAK'))
+        self.keys(0x17, 0xbe, 0x0c)
+        old = self.disk
+        self.keys(0x16)
+        new = self.project()
+        for attr, error in [('close_error', True), ('corrupt_read', self.SIZE-1),
+                            ('rename_failures', {(ant, bak)}), ('rename_failures', {(tmp, ant)})]:
+            with self.subTest(attr=attr, error=error):
+                default = getattr(self, attr)
+                setattr(self, attr, error)
+                self.keys(0xbe, 0x0c, 0x2b)
+                self.assertEqual(self.files, {ant: old})
+                self.assertEqual(self.mem[0x240b], 5)
+                self.assertEqual(self.project(), new)
+                self.assertTrue(self.mem[0x2446])
+                setattr(self, attr, default)
+        for collision in [tmp, bak]:
+            self.files[collision] = b'keep this file'
+            self.keys(0xbe, 0x0c, 0x2b)
+            self.assertEqual(self.mem[0x240b], 19)
+            self.assertEqual(self.files.pop(collision), b'keep this file')
+            self.assertEqual(self.files[ant], old)
+        self.rename_failures = {(tmp, ant), (bak, ant)}
+        self.keys(0xbe, 0x0c, 0x2b)
+        self.assertEqual(self.files, {bak: old, tmp: new})
+        self.assertEqual(self.mem[0x240b], 18)
+        self.assertTrue(self.mem[0x2446])
+        self.assertEqual(self.project(), new)
+        self.files = {ant: old}
+        self.rename_failures.clear()
+        self.fail_delete = True
+        self.keys(0xbe, 0x0c, 0x2b)
+        self.assertEqual(self.mem[0x240b], 20)
+        self.assertEqual(self.files, {ant: new, bak: old})
+        self.assertFalse(self.mem[0x2446])
+
+    def test_load_disables_stereo_link_only_on_success(self):
+        self.disk = projects()['TRACKER1.ANT']
+        other = self.disk[12:14]
+        self.keys(0x2c, 0x80, 0x15, 0x0c)  # missing B
+        self.assertEqual(self.mem[0x2425], 1)
+        self.keys(0x80, 0x0c, 0x16)
+        self.assertEqual(self.mem[0x2425], 0)
+        self.assertEqual(self.project()[6], 50)
+        self.assertEqual(self.project()[12:14], other)
+
+    def test_capacity_follows_undo_redo_and_saved_order(self):
+        self.boot(XeMemory())
+        self.keys(0x77, 0x77, 0x17, 0x97, 0xbe, 0x0c)
+        small = self.disk
+        self.assertEqual(len(small), self.SIZE)
+        self.assertEqual(small[self.TEMPO+2], 32)
+        self.keys(0xab, 0xbe, 0x0c, 0x2b)
+        large = self.disk
+        self.assertEqual((len(large), large[self.SIZE]), (31241, 48))
+        # An unused high pattern still matters after later order edits.
+        self.keys(0x2f, 0x7f, 0x97)
+        self.assertEqual(self.project()[self.TEMPO+2], 160)
+        self.keys(0x97, 0x2f, 0x7f)
+        self.assertEqual(self.project()[self.ORDER], 32)
+        self.keys(0x97)
+        self.assertEqual(self.project(), small)
+        self.keys(0xab)
+        self.assertEqual(self.project()[self.TEMPO+2], 160)
+        self.assertEqual(self.project()[self.ORDER], 32)
+        self.keys(0x97, 0x2e, 0x1f, 0x17, 0xab)
+        self.assertEqual(self.project()[self.TEMPO+2], 32)
+
+    def test_verify_last_xe_byte_before_replacing(self):
+        self.boot(XeMemory())
+        self.keys(0x36, 0x17, 0xbe, 0x0c)
+        old = self.disk
+        self.corrupt_read = len(old)-1
+        self.keys(0x16, 0xbe, 0x0c, 0x2b)
+        self.assertEqual(self.files, {b'D1:TRACKER.ANT': old})
+        self.assertEqual(self.mem[0x240b], 5)
+        self.assertTrue(self.mem[0x2446])
+        self.assertEqual(self.mem[0xd301], 255)
 
     def test_disk_errors_keep_active_name_and_project(self):
         self.keys(0x17, 0xbe, 0x3f, 0x0c)

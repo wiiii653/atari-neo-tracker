@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v040.zip'
+KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v041.zip'
 LINES = 312
 PERIOD = 78
 FRAME_BYTES = LINES * 18

@@ -122,7 +122,7 @@ page_base = STATE+89
 history_ptr = $84
 snapshot = $86              ; stable, read-only while an edit is in progress
 UNDO_IMAGE = LANE_COPY+32
-.assert UNDO_IMAGE+196 <= DISK_BUFFER, error, "Undo image overlaps disk buffer"
+.assert UNDO_IMAGE+197 <= DISK_BUFFER, error, "Undo image overlaps disk buffer"
 shadow = STATE+90           ; $fe idle, $ff order, $c0..cf patch, 0..159 pattern
 follow_pending = STATE+91
 heard_pos = STATE+92
@@ -1298,6 +1298,7 @@ commit:
     sta redo_count
     sta history_head
     sta follow
+    sta link
     sta solo
     sta position
     sta row
@@ -1329,6 +1330,7 @@ status_offsets: .byte stopped-status_text, song_text-status_text, loop_text-stat
     .byte saved-status_text, loaded-status_text, disk_failed-status_text, invalid_file-status_text
     .byte copied-status_text, pasted-status_text, fresh-status_text, confirm_text-status_text, example_text-status_text
     .byte undone-status_text, redone-status_text, empty_text-status_text, xe_text-status_text, range_text-status_text, legacy_text-status_text
+    .byte recover_text-status_text, busy_text-status_text, backup_text-status_text
 status_text:
 stopped: .asciiz "READY"
 song_text: .asciiz "SONG"
@@ -1348,6 +1350,10 @@ empty_text: .asciiz "NO HISTORY"
 xe_text: .asciiz "NEEDS 130XE"
 range_text: .asciiz "PITCH LIMIT"
 legacy_text: .asciiz "LOADED V35"
+recover_text: .asciiz "RECOVER .BAK"
+busy_text: .asciiz "TMP/BAK EXISTS"
+backup_text: .asciiz "SAVED + BAK"
+.assert *-status_text <= 256, error, "Status text too large"
 voice_bit: .byte 1,2,4,8,16,32
 
 ; Address tables keep the playback path independent of pattern count.

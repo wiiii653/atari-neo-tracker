@@ -2,7 +2,7 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download the V040 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v040.zip)** · [Musician’s guide](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download the V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041.zip)** · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
@@ -12,7 +12,20 @@ A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes,
 
 *Captured in Atari800 on a PAL 130XE while playing the included arrangement of Tame Impala’s “The Less I Know The Better”.*
 
-## Play the example
+## Write your first song
+
+Follow the [user manual](docs/MANUAL.md) or [print the ten-page PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf).
+Pages 3 and 4 walk through **Orbit**, an original four-bar loop entered entirely in Atari800.
+The kit includes [ORBIT.ANT](examples/orbit/ORBIT.ANT), the [standalone player](examples/orbit/ORBIT.XEX)
+and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctrl+L**, type **ORBIT**, press **Return**, then **Space**.
+
+## What changed in V041
+
+- **Verified saves.** Before replacing a song, the tracker writes and reads back a temporary copy. It keeps the original as a backup until the new file is in place. Allow enough space for a second copy. See [file recovery](docs/MANUAL.md#protect-your-projects).
+- **Stereo Link resets on load.** The next note affects only the selected voice. Use **Tab** in Pattern to link again.
+- **Undo restores XL compatibility.** Undo the edit or assignment that first expanded a 32-pattern project and it fits the 800XL again. Redo restores the expanded version. The Save panel shows the project size.
+
+## Play the Tame Impala arrangement
 
 1. Unzip the kit into a new folder. Set the emulator to **PAL**, enable **stereo POKEY**, disable BASIC and mount that folder as writable **D1**.
 2. Run `TRACKER.XEX` and load the project for your machine.
@@ -48,9 +61,9 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 ## Build and verification
 
-With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v040.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
+With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v041.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
-V040 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
+V041 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 
 ## Credits
 

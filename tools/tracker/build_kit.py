@@ -13,18 +13,22 @@ def projects():
 
 def build_kit():
     build = ROOT / 'build'
-    output = build / 'tracker-v040.zip'
+    output = build / 'tracker-v041.zip'
     files = {
         'TRACKER.XEX': (build / 'v035-tracker-native.xex').read_bytes(),
         'export.html': (build / 'v035-tracker.html').read_bytes(),
         'README.md': (ROOT / 'docs/GUIDE.md').read_bytes(),
         'ANT-FORMAT.md': (ROOT / 'docs/ANT-FORMAT.md').read_bytes(),
+        'MANUAL.md': (ROOT / 'docs/MANUAL.md').read_bytes(),
+        'Atari-Neo-Tracker-V041-Manual.pdf': (ROOT / 'docs/Atari-Neo-Tracker-V041-Manual.pdf').read_bytes(),
         **projects(),
     }
+    for name in ('ORBIT.ANT', 'ORBIT.XEX', 'Orbit.mp3'):
+        files[name] = (ROOT / 'examples/orbit' / name).read_bytes()
     for path in sorted(EXAMPLES.glob('*.json')):
         files[path.name] = path.read_bytes()
-    for path in sorted((ROOT / 'docs/screenshots').glob('*.png')):
-        files['screenshots/' + path.name] = path.read_bytes()
+    for path in sorted((ROOT / 'docs/screenshots').rglob('*.png')):
+        files[path.relative_to(ROOT / 'docs').as_posix()] = path.read_bytes()
     # Ignore checkout times and host file modes when building the archive.
     with ZipFile(output, 'w') as kit:
         for name, data in files.items():

@@ -22,6 +22,6 @@ jobs:
         run: |
           make all PYTHON=.venv/bin/python
           make check PYTHON=.venv/bin/python
-          unzip -t build/tracker-v040.zip
+          unzip -t build/tracker-v041.zip
           cd downloads
           sha256sum --check SHA256SUMS

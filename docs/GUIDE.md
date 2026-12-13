@@ -1,5 +1,9 @@
 # Atari Neo Tracker · Musician’s guide
 
+See the [V041 user manual](MANUAL.md) for a step-by-step lesson using the
+included **ORBIT.ANT**. Press **Ctrl+L**, type **ORBIT**, then press
+**Return** and **Space** to play it.
+
 ## Quick start with the kit
 
 Unpack the ZIP in its own folder. Start `TRACKER.XEX` on a PAL Atari XL/XE
@@ -172,8 +176,16 @@ letter replaces the suggested name. The tracker uses uppercase and adds
 
 An existing file requires **Y** to overwrite. Loading with unsaved edits
 also requires **Y**. Press **N** or **Esc** to cancel either confirmation.
-A failed load preserves the project in memory. A disk error during an
-overwrite can leave a partial file, so keep a separate copy of important work.
+A failed load preserves the project in memory. A successful load clears
+Stereo Link. Press **Tab** in Pattern to turn it on again.
+
+V041 reads back the complete file to verify each save. Replacing an
+existing song requires enough space for a second copy and a DOS handler
+that supports renaming. The tracker verifies the temporary file before
+renaming the old project to .BAK, installing the new project and removing
+the backup. Existing .BAK or .TMP files block replacement. Save under a
+fresh name and consult [file recovery](MANUAL.md#protect-your-projects)
+before moving those files.
 
 In **Song**, **0–9** select preset names. Slot 0 uses `TRACKER.ANT`,
 and slots 1–9 use `TRACKER1.ANT` through `TRACKER9.ANT`. The top line
@@ -186,7 +198,9 @@ always writes `.ANT` and leaves the old `.V35` file intact.
 The [ANT format specification](ANT-FORMAT.md) describes the V037 binary
 layout. The tracker also imports V035 and V036 projects. A project uses
 6,665 bytes until a pattern above 1F is edited or assigned. Expanded
-projects use 31,241 bytes and require XE banks to load. The three
+projects use 31,241 bytes and require XE banks to load. Undoing the
+first expanding edit restores the earlier 32-pattern capacity. Redo
+restores the expanded state. Check the XL or XE label in Save. The three
 clipboards for patterns, single voices and instruments survive project
 loads, so you can transfer parts between songs.
 

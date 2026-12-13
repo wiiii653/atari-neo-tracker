@@ -59,7 +59,6 @@ confirm_new:
     jsr commit
     lda #0
     sta new_pending
-    sta link
     lda #9
     sta dirty
     sta status

@@ -109,16 +109,18 @@ submit_file:
     jne disk_error
     lda file_mode
     sta io_command
+    ldx #0
+    stx verifying
     cmp #4
     beq @load
     lda file_confirm
-    bne @open
+    jne save_existing
     ; A write-open truncates. Probe read-only and fail closed on any
     ; error other than file not found. Only explicit Y may replace a file.
     lda #4
     jsr open_file
     cpy #170
-    beq @open
+    jeq save_new
     tya
     jmi disk_error
     jsr close_file
@@ -137,24 +139,11 @@ submit_file:
     cmp #'V'
     jeq disk_error
     jsr use_old                 ; missing .ANT only, never on a corrupt read
-@open:
-    lda io_command
+    lda #4
     jsr open_file
 @opened:
     tya
     jmi disk_error
-    lda io_command
-    cmp #4
-    beq @read
-    lda bank_pair
-    sta staged_pair
-    lda CAPACITY
-    sta disk_capacity
-    cio_buffer PROJECT, SIZE
-    lda #11
-    jsr transfer
-    jmp @extended
-@read:
     jsr read_base
 @extended:
     cpy #1
@@ -167,9 +156,6 @@ submit_file:
     bne @close
 @size:
     ; An incorrect capacity byte must not silently discard two XE banks.
-    lda io_command
-    cmp #4
-    bne @close
     cio_buffer DISK_BUFFER, 1
     lda #7
     jsr transfer
@@ -189,7 +175,8 @@ submit_file:
     bmi disk_error
     lda io_result
     cmp #1
-    bne @failed
+    bne read_failed
+accept_file:
     ldx #15
 @accept:
     lda target,x
@@ -200,18 +187,18 @@ submit_file:
     sta slot
     lda io_command
     cmp #4
-    beq @commit
+    beq commit_read
     lda #0
     sta dirty
-    lda #3
+    lda save_status
     bne disk_done
-@failed:
+read_failed:
     cmp #6
     beq disk_done
     cmp #15
     beq disk_done
     bne disk_error
-@commit:
+commit_read:
     jsr commit
     ldx name_len
     lda target+4,x
@@ -258,6 +245,8 @@ disk_done:
     lda #$c0
     sta NMIEN
     jmp init_sound
+
+.include "save.inc"
 
 read_base:
     jsr defaults
@@ -482,10 +471,15 @@ transfer_banks:
     lda io_command
     cmp #4
     bne @next
+    lda verifying
+    bne @compare
     check_cells DISK_BUFFER, 1
     cpy #1
     bne @return
+@compare:
     jsr exchange_page
+    cpy #1
+    bne @return
 @next:
     inc bank_page
     lda bank_page
@@ -519,8 +513,23 @@ exchange_page:
     bne @save
     jmp restore_port
 @load:
+    lda verifying
+    bne @verify
+@copy:
     lda DISK_BUFFER,y
     sta (data_ptr),y
     iny
-    bne @load
+    bne @copy
+    beq @ok
+@verify:
+    lda DISK_BUFFER,y
+    cmp (data_ptr),y
+    bne @bad
+    iny
+    bne @verify
+@ok:
+    ldy #1
+    jmp restore_port
+@bad:
+    ldy #144
     jmp restore_port

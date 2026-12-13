@@ -3,13 +3,14 @@
 remember_pattern:
     jsr restore_port
     lda pat
+    jsr remember                 ; snapshot the old capacity before promotion
+    lda pat
     cmp #32
     bcc :+
     lda #160
     sta CAPACITY
 :
-    lda pat
-    jmp remember
+    rts
 remember_order:
     lda #$ff
     bne remember
@@ -163,6 +164,10 @@ freeze_edit:
 .endmacro
 
 copy_history:
+    ; The first edit above $1f can promote either the pattern or order.
+    ; Swap capacity with the same record before mapping an XE bank.
+    ldy #196
+    history_byte CAPACITY
     lda edit_id
     cmp #$ff
     beq @order

@@ -25,14 +25,15 @@ make check PYTHON=.venv/bin/python
 | --- | --- |
 | `make tracker-native` | `build/v035-tracker-native.xex` |
 | `make tracker` | `build/v035-tracker.html` |
-| `make all` | Both editors and `build/tracker-v040.zip` |
+| `make all` | Both editors and `build/tracker-v041.zip` |
 | `make check` | Native editing, memory, interrupt and export tests |
+| `make check-orbit` | Compose Orbit in Atari800, verify playback and test V041 saves, Link and capacity |
 | `make check-timing` | Atari800 stereo recording comparisons |
 
-The native app version is V040. The [ANT format specification](ANT-FORMAT.md)
+The native app version is V041. The [ANT format specification](ANT-FORMAT.md)
 describes the V037 project layout. The original playback engine is v035.
 The Atari filename prompt lives in `tools/tracker/filenames.inc`, disk I/O
-and validation in `projects.inc`, and the browser reader in `music.js`.
+and validation in `projects.inc` and `save.inc`, and the browser reader in `music.js`.
 
 For a new build, test the ZIP in an empty folder. Load the example, make a
 change in each editor and save under a new name. Check the saved song after
@@ -57,8 +58,28 @@ POKEY register recording and the Altirra OS. It uses a temporary folder,
 scripted key events and a copy of the kit's projects.
 
 ```sh
-make check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
+make check-orbit check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
 ```
+
+## Storage and history
+
+The V041 save path uses CIO on D1. A read-only probe distinguishes an
+absent name from an inaccessible one. The editor writes new names
+directly. For a confirmed replacement it first checks that the sibling
+.TMP and .BAK names are unused. It writes the temporary file, closes
+and reopens it, compares the base project in staging and each XE page
+against the live banks, and checks EOF and close. Only then does XIO 32
+rename the original to .BAK and the temporary file to .ANT. XIO 33
+removes the backup on success. A failed installation triggers rollback.
+If rollback fails, both files remain for recovery. This sequence requires
+exclusive use of the project names and cannot guarantee atomicity across
+power loss or DOS directory damage.
+
+History byte 196 stores capacity before an edit. The restore path swaps
+that byte before mapping XE memory. Undo can therefore reverse the
+promotion even when the new pattern was only assigned in the order.
+A load resets Stereo Link when the new project commits. Failed or
+cancelled loads keep the existing edit state.
 
 ## Native build verification
 
@@ -66,6 +87,14 @@ Atari800 tests used PAL, stereo POKEY, Altirra OS, BASIC disabled and
 a writable host directory on D1. The 130XE and 1088XE loaded and saved
 the full 160-pattern arrangement byte for byte. The 64 KiB 800XL did
 the same with the 32-pattern excerpt.
+
+The Orbit replay enters 132 keys from an empty editor on all three
+models. It compares all 1,496 stereo updates against the offline
+compiler, checks two consecutive verified overwrites with Link enabled
+before load, and checks that XL files saved after undo on an expanded
+machine reopen on the 800XL. The py65 suite injects write and close
+failures, readback corruption, name collisions, rename and rollback
+failures, and failed backup cleanup.
 
 On an emulated 130XE, an older `TRACKER.V35` loaded by automatic
 fallback and saved as `IMPALA.ANT` with identical bytes. On an emulated
@@ -83,4 +112,4 @@ unedited recording at scanline resolution. A full five-minute pass with
 Physical hardware, NTSC and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`e64df3b49ba2a161793b366a716873a9cb73f3381d31dbb4424aed4324e0e041`
+`0b7a02fee3e200e6bcd8a3a915e318ebc9947c91b99ef3b497f98f6ae18dc8dd`

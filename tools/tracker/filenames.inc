@@ -8,6 +8,8 @@ target:   .byte "D1:TRACKER.ANT",$9b,0
 default_name: .byte "TRACKER"
 ant_ext: .byte ".ANT",$9b
 old_ext: .byte ".V35",$9b
+temp_suffix: .byte ".TMP",$9b
+backup_suffix: .byte ".BAK",$9b
 file_mode: .byte 0              ; 0 editor, 4 load, 8 save
 name_len: .byte 0
 name_selected: .byte 0
@@ -282,6 +284,26 @@ draw_prompt:
     inx
     bne @path
 @hint:
+    lda file_mode
+    cmp #8
+    bne @confirm
+    ldy #0
+    lda CAPACITY
+    cmp #32
+    beq :+
+    ldy #12
+:
+    ldx #0
+@size:
+    lda size_text,y
+    sec
+    sbc #32
+    sta FILE_PANEL+64,x
+    iny
+    inx
+    cpx #12
+    bne @size
+@confirm:
     ldy #hint_yes-prompts
     lda file_confirm
     bne @write
@@ -304,6 +326,7 @@ draw_prompt:
 @done:
     rts
 
+size_text: .byte "XL  32 PATS ","XE 160 PATS "
 prompt_offsets: .byte 0, save_title-prompts, dirty_title-prompts, overwrite_title-prompts
 prompts:
     .asciiz "LOAD   TYPE 1-8 CHARS OR KEEP NAME"
