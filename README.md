@@ -2,7 +2,7 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download the V041 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041.zip)** · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download V041 Public Beta 2](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.2.zip)** · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
@@ -18,6 +18,11 @@ Follow the [user manual](docs/MANUAL.md) or [print the ten-page PDF](docs/Atari-
 Pages 3 and 4 walk through **Orbit**, an original four-bar loop entered entirely in Atari800.
 The kit includes [ORBIT.ANT](examples/orbit/ORBIT.ANT), the [standalone player](examples/orbit/ORBIT.XEX)
 and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctrl+L**, type **ORBIT**, press **Return**, then **Space**.
+
+## Public Beta 2
+
+- **Browser controls.** Space activates the focused button. Press Escape to leave the button or click a pattern cell to use Space for playback.
+- **Atari tempo.** Pressing T or Y at a tempo limit leaves the saved state and Undo/Redo history intact.
 
 ## What changed in V041
 
@@ -61,7 +66,7 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 ## Build and verification
 
-With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v041.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
+With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v041-beta.2.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
 V041 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 

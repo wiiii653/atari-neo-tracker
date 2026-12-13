@@ -152,7 +152,9 @@ function makeGrid() {
         grid.append(num);
         numbers.push(num);
         labels.forEach((name,ch) => {
-            const b = button(grid,'', () => {
+            const b = button(grid,'', event => {
+                // A pointer selection returns shortcuts to the pattern editor.
+                if (event.detail > 0) b.blur();
                 select(r,ch);
                 if (cell()) audition(cell());
             });
@@ -274,6 +276,14 @@ document.onkeydown = e => {
     if (e.target.matches('input,select')) {
         if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
         return;
+    }
+    if (e.target.matches('button')) {
+        // Leave Space to native button activation, including keyup.
+        if (e.key === ' ') return;
+        if (e.key === 'Escape') {
+            e.target.blur();
+            return;
+        }
     }
     if (e.altKey) return;
     const k = e.key.toLowerCase();

@@ -220,6 +220,10 @@ Open `export.html` in the kit or build `build/v035-tracker.html` with
 browser presets, so its timbres differ from the native project's.
 **Native file → XEX** compiles a saved Atari project directly.
 
+In the browser, **Space** activates a focused button. Press **Escape** to
+leave the button, or click a pattern cell, to use Space for play and stop.
+Typing a space in the song title leaves playback alone.
+
 ### First song
 
 1. Press **Space** to hear the example. Press it again to stop. **New** starts

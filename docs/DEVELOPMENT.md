@@ -25,7 +25,7 @@ make check PYTHON=.venv/bin/python
 | --- | --- |
 | `make tracker-native` | `build/v035-tracker-native.xex` |
 | `make tracker` | `build/v035-tracker.html` |
-| `make all` | Both editors and `build/tracker-v041.zip` |
+| `make all` | Both editors and `build/tracker-v041-beta.2.zip` |
 | `make check` | Native editing, memory, interrupt and export tests |
 | `make check-orbit` | Compose Orbit in Atari800, verify playback and test V041 saves, Link and capacity |
 | `make check-timing` | Atari800 stereo recording comparisons |
@@ -112,4 +112,16 @@ unedited recording at scanline resolution. A full five-minute pass with
 Physical hardware, NTSC and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`0b7a02fee3e200e6bcd8a3a915e318ebc9947c91b99ef3b497f98f6ae18dc8dd`
+`8be290c94dbc1346774694a80a299c3b2f1e2aed37d4e3bc77f8e323e9161f1c`
+
+
+## Browser keyboard regression
+
+After building the kit, test the packaged HTML using Chromium. This optional
+check exercises toolbar and grid buttons, title entry, Escape and playback.
+
+```sh
+.venv/bin/python -m pip install playwright
+.venv/bin/python -m playwright install chromium
+.venv/bin/python tools/tracker/check_keyboard.py
+```
