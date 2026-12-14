@@ -116,6 +116,12 @@ cycle_swing:
 
 ; Song position and pattern number are independent.
 song_key:
+    cpy #$40                       ; Shift+L
+    jeq mark_range
+    cpy #$1c
+    jeq clear_range
+    cpy #$7a                       ; Shift+D
+    jeq clone_position
     cpy #$21
     jeq song
     cpy #$2d
@@ -364,6 +370,9 @@ copy:
     beq @done
     cmp #2
     beq @patch
+    lda marked
+    jne copy_block
+    sta clip_width
     lda pat
     ldx #0
     jsr row_address
@@ -404,20 +413,7 @@ paste:
     beq @done
     cmp #2
     beq @patch
-    lda has_pattern
-    beq @done
-    jsr remember_pattern
-    lda pat
-    ldx #0
-    jsr row_address
-    ldy #0
-@pattern:
-    lda PAT_COPY,y
-    sta (data_ptr),y
-    iny
-    cpy #192
-    bne @pattern
-    jmp @pasted
+    jmp paste_block
 @patch:
     lda has_sound
     beq @done
@@ -504,9 +500,9 @@ draw_order:
     stx tile
     lda ORDER,x
     tax
-    lda hex_hi,x
+    jsr pattern_high
     jsr put_digit
-    lda hex_lo,x
+    jsr pattern_low
     ldx tile
     jmp @write
 @blank:
@@ -675,14 +671,31 @@ field_highlight:
     sta highlight
     rts
 
+; IDs stop at $9f. Compute the two digits in the UI to save 320 bytes
+; of lookup tables. The low digit consumes X.
+pattern_high:
+    txa
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    ora #16
+    rts
+pattern_low:
+    txa
+    and #15
+    tax
+    lda hex_codes,x
+    rts
+
 header:
     lda #0
     sta draw_row
     ldx pat
-    lda hex_hi,x
+    jsr pattern_high
     ora #$80
     sta SCR+45
-    lda hex_lo,x
+    jsr pattern_low
     ora #$80
     sta SCR+46
     jsr patch_number
@@ -829,13 +842,29 @@ header:
     sta SCR+921
     ldy status
     bne :+
+    ldy marked
+    beq @transport
+    ldy #25
+    bne :+
+@transport:
+    ldy loop_in
+    beq @normal_status
+    ldy #2
+    bne :+
+@normal_status:
     ldy playing
 :
-    lda status_offsets,y
+    tya
+    asl a
     tay
+    lda status_messages,y
+    sta screen_ptr
+    lda status_messages+1,y
+    sta screen_ptr+1
+    ldy #0
     ldx #0
 @text:
-    lda status_text,y
+    lda (screen_ptr),y
     beq @clear
     sec
     sbc #32
@@ -879,9 +908,9 @@ header:
     ldx playing
     beq :+
     ldx heard_pat
-    lda hex_hi,x
+    jsr pattern_high
     sta SCR+97
-    lda hex_lo,x
+    jsr pattern_low
     jmp @low
 :
     sta SCR+97
@@ -893,7 +922,8 @@ header:
     lda redo_count
     ora #16
     sta SCR+942
-    rts
+    jsr show_dimensions
+    jmp show_range
 
 transport_icon: .byte $c6,$be,$c7
 screen_pages: .byte >SCR, >SONG_SCR, >INST_SCR, >HELP_SCR

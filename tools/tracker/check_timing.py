@@ -6,7 +6,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-KIT = Path(__file__).resolve().parents[2] / 'build/tracker-v041-beta.6.zip'
+from build_kit import KIT
+
 LINES = 312
 PERIOD = 78
 FRAME_BYTES = LINES * 18
@@ -92,6 +93,16 @@ def verify(work, model):
     if live[3::18] == baseline[3::18] or live[0::18] == baseline[0::18]:
         raise AssertionError(f'{model} pitch or waveform edit was not applied')
     check_cadence(live)
+    # Rehearse all four active bars while marking a two-voice block,
+    # transposing it and undoing the change. The two Shift+L events
+    # restart the clock, so measure from the new playback boundary.
+    range_events = {PLAY: 0x2f, PLAY+10: 0x40, PLAY+20: 0x8f,
+                    PLAY+30: 0x8f, PLAY+40: 0x8f, PLAY+50: 0x40,
+                    PLAY+60: 0x2e}
+    range_events.update({450+i*11: code for i, code in enumerate(
+        [0x55, 0x87, 0x8f, 0x46, 0x4e, 0x97, 0xab, 0x86] * 8)})
+    loop = record(work, model, range_events, frames=FRAMES+50)
+    check_cadence(loop[50*FRAME_BYTES:])
     print(f'{model} passed: {(FRAMES-START)*4} ticks per voice, {PERIOD} lines apart')
 
 

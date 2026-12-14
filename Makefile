@@ -1,7 +1,10 @@
 PYTHON ?= python3
-.PHONY: all tracker-kit tracker-native tracker check check-timing check-orbit
+.PHONY: all manual tracker-kit tracker-native tracker check check-timing check-orbit check-echo
 
 all: tracker-kit
+
+manual:
+	$(PYTHON) tools/tracker/build_manual.py
 
 tracker-kit: tracker-native tracker
 	$(PYTHON) tools/tracker/build_kit.py
@@ -20,3 +23,6 @@ check-timing: tracker-kit
 
 check-orbit: tracker-kit
 	$(PYTHON) tools/tracker/check_orbit.py
+
+check-echo: tracker-kit
+	$(PYTHON) tools/tracker/check_echo.py

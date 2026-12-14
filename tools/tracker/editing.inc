@@ -25,6 +25,9 @@ remember:
     lda #1
     sta dirty
     jsr history_page
+    ldy #197
+    lda #$ff
+    sta (history_ptr),y          ; non-clone record
     ldy #255
     lda edit_id
     sta (history_ptr),y
@@ -103,6 +106,11 @@ recall:
     cmp #$c0
     bcs @patch
     sta pat
+    lda status
+    cmp #12
+    bne :+
+    jsr detach_clone
+:
     jsr pattern_view
     jmp @apply
 @patch:
@@ -136,7 +144,10 @@ recall:
     jsr copy_history
     lda status
     cmp #13
-    jeq advance_history
+    bne :+
+    jsr publish_clone
+    jmp advance_history
+:
     rts
 
 ; The audio ISR reads this page instead of half-written cells, order
@@ -257,6 +268,7 @@ play_from_here:
     ldx position
     cpx PROJECT+5
     bcs @done
+    jsr clear_range
     lda #0
     sta audio_on
     stx play_pos
@@ -402,52 +414,4 @@ shift_lane:
     sta (data_ptr),y
     iny
     sta (data_ptr),y
-    rts
-
-transpose_up:
-    lda #1
-    bne transpose
-transpose_down:
-    lda #$ff
-transpose:
-    sta delta
-    jsr lane_start
-@check:
-    lda (data_ptr),y
-    cmp #24
-    bcc @skip
-    clc
-    adc delta
-    cmp #24
-    bcc @invalid
-    cmp #96
-    bcs @invalid
-@skip:
-    tya
-    clc
-    adc #12
-    tay
-    cpy #192
-    bcc @check
-    jsr restore_port
-    jsr remember_pattern
-    jsr lane_start
-@write:
-    lda (data_ptr),y
-    cmp #24
-    bcc :+
-    clc
-    adc delta
-    sta (data_ptr),y
-:
-    tya
-    clc
-    adc #12
-    tay
-    cpy #192
-    bcc @write
-    rts
-@invalid:
-    lda #16
-    sta status
     rts

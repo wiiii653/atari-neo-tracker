@@ -136,6 +136,7 @@ audio_fade = STATE+99
 audio_wave = STATE+100
 audio_saved = STATE+101
 previous_vbi = STATE+102
+candidate = STATE+248
 packet = STATE+104          ; same register offsets as the two physical chips
 .assert packet+$18 <= PAT_COPY, error, "Audio packet overlaps clipboard"
 .assert PROJECT+SIZE <= STAGING, error, "Project overlaps staging"
@@ -307,7 +308,8 @@ main:
     sta CH
     sty key_code
     jsr key
-    jsr restore_port
+    jsr update_mark
+    jsr check_range
     lda #$fe
     sta shadow                   ; publish the complete edit
 @draw:
@@ -328,6 +330,16 @@ next_row:
     beq latch
     inc play_pos
     lda play_pos
+    ldy loop_out
+    beq @normal
+    cmp loop_out
+    bcc latch
+    ldx loop_in
+    dex
+    stx play_pos
+    jsr reset_fraction
+    jmp latch
+@normal:
     ldy shadow
     cpy #$ff
     bne :+
@@ -466,6 +478,8 @@ init_sound:
     lda #3
     sta POKEY+$1f
 stop:
+    jsr clear_range
+stop_preview:
     lda #0
     sta audio_on
     sta follow_pending
@@ -766,6 +780,22 @@ key:
     jeq @end
     jmp @piano_keys
 @pattern_keys:
+    cpy #$6a                       ; Shift+E
+    jeq stereo_echo
+    cpy #$55                       ; Shift+B
+    jeq toggle_mark
+    cpy #$96                       ; Ctrl+X
+    bne :+
+    lda marked
+    jne copy_block
+    rts
+:
+    cpy #$a5                       ; Ctrl+M
+    jeq paste_block
+    cpy #$4b                       ; Shift+U / Shift+F
+    jeq transpose_up
+    cpy #$78
+    jeq transpose_down
     cpy #$68                       ; Shift+R
     jeq toggle_solo
     cpy #$a8                       ; Ctrl+R
@@ -1082,12 +1112,14 @@ toggle_mute:
     sta mute,x
     rts
 song:
+    jsr clear_range
     lda playing
     jne stop
     lda #1
     ldx #0
     beq transport
 pattern:
+    jsr clear_range
     lda #2
     ldx pat
 transport:
@@ -1254,10 +1286,45 @@ draw:
     sta (screen_ptr),y
 @highlight:
     cpx column
-    bne @next
+    bne @mark
     lda draw_row
     cmp row
-    bne @next
+    beq @cursor
+@mark:
+    lda marked
+    beq @next
+    cpx first_col
+    bcc @next
+    cpx last_col
+    beq :+
+    bcs @next
+:
+    lda draw_row
+    cmp top
+    bcc @next
+    cmp bottom
+    beq :+
+    bcs @next
+:
+    tya
+    pha
+    lda #5
+    sta cell
+@accent:
+    lda (screen_ptr),y
+    cmp #67
+    bne :+
+    lda #14                     ; bright period for a selected empty cell
+:
+    ora #$80
+    sta (screen_ptr),y
+    dey
+    dec cell
+    bne @accent
+    pla
+    tay
+    jmp @next
+@cursor:
     tya
     pha
     lda #5
@@ -1284,6 +1351,10 @@ draw:
 
 .include "views.inc"
 .include "editing.inc"
+.include "clone.inc"
+.include "blocks.inc"
+.include "echo.inc"
+.include "rehearsal.inc"
 
 .include "filenames.inc"
 .include "projects.inc"
@@ -1339,12 +1410,14 @@ bar_keys: .byte $1f,$1e,$1a,$18,$1d,$1b,$33,$35
 hex_codes: .byte 16,17,18,19,20,21,22,23,24,25,33,34,35,36,37,38
 header_offset: .byte 7,13,19,25,31,37
 vu_offset: .byte 30,31,32,35,36,37
-status_offsets: .byte stopped-status_text, song_text-status_text, loop_text-status_text
-    .byte saved-status_text, loaded-status_text, disk_failed-status_text, invalid_file-status_text
-    .byte copied-status_text, pasted-status_text, fresh-status_text, confirm_text-status_text, example_text-status_text
-    .byte undone-status_text, redone-status_text, empty_text-status_text, xe_text-status_text, range_text-status_text, legacy_text-status_text
-    .byte recover_text-status_text, busy_text-status_text, backup_text-status_text
-status_text:
+status_messages: .word stopped, song_text, loop_text
+    .word saved, loaded, disk_failed, invalid_file
+    .word copied, pasted, fresh, confirm_text, example_text
+    .word undone, redone, empty_text, xe_text, range_text, legacy_text
+    .word recover_text, busy_text, backup_text
+    .word full_text, clone_text
+    .word fit_text, volume_text, mark_text
+    .word mark_voice_text, busy_voice_text, echo_text
 stopped: .asciiz "READY"
 song_text: .asciiz "SONG"
 loop_text: .asciiz "LOOP"
@@ -1366,7 +1439,14 @@ legacy_text: .asciiz "LOADED V35"
 recover_text: .asciiz "RECOVER .BAK"
 busy_text: .asciiz "TMP/BAK EXISTS"
 backup_text: .asciiz "SAVED + BAK"
-.assert *-status_text <= 256, error, "Status text too large"
+full_text: .asciiz "NO FREE PAT"
+clone_text: .asciiz "CLONED"
+fit_text: .asciiz "BLOCK TOO BIG"
+volume_text: .asciiz "VOL LIMIT"
+mark_text: .asciiz "BLOCK"
+mark_voice_text: .asciiz "MARK 1 VOICE"
+busy_voice_text: .asciiz "VOICE BUSY"
+echo_text: .asciiz "ECHO"
 voice_bit: .byte 1,2,4,8,16,32
 
 ; Address tables keep the playback path independent of pattern count.

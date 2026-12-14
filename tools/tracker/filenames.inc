@@ -1,7 +1,7 @@
 ; Native filenames are D1: followed by a DOS basename and a fixed suffix.
 ; Keep the active name separate until the entire disk operation succeeds.
 FILE_PANEL = STATE+128
-.assert FILE_PANEL+120 <= PAT_COPY, error, "Filename panel overlaps clipboard"
+.assert FILE_PANEL+120 <= candidate, error, "Filename panel overlaps clone scratch"
 
 filename: .byte "D1:TRACKER.ANT",$9b,0
 target:   .byte "D1:TRACKER.ANT",$9b,0

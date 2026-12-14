@@ -2,19 +2,37 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download V041 Public Beta 6](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.6.zip)** · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download V041 Public Beta 6](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.6.zip)** · [Beta 6 PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf)
+
+**V042 development** · [Roadmap](docs/ROADMAP.md) · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V042-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
-| ![Pattern 85 playing across six POKEY voices](docs/screenshots/pattern.png) | ![Instrument 3 with the third envelope step selected](docs/screenshots/instrument.png) |
+| ![Pattern 7F playing across six POKEY voices](docs/screenshots/pattern.png) | ![Instrument 3 with the third envelope step selected](docs/screenshots/instrument.png) |
 | **Q** · Song order | **/** · Keyboard reference |
 | ![Position 118 in the 160-bar arrangement](docs/screenshots/song.png) | ![Transport, song, pattern and disk shortcuts](docs/screenshots/help.png) |
 
-*Captured in Atari800 on a PAL 130XE while playing the included arrangement of Tame Impala’s “The Less I Know The Better”.*
+*Atari800, PAL 130XE. Pattern, Instrument and Song show the Tame Impala arrangement. Help shows the new shortcuts during an Orbit rehearsal.*
+
+## V042 development build
+
+The native Atari editor now lets you make a variation, move a phrase and rehearse a transition. Build the [development kit](docs/DEVELOPMENT.md) with `make`. The published Beta 6 download predates these shortcuts.
+
+| Make bar 3 independent | Rehearse bars 2 and 3 |
+|:---:|:---:|
+| ![Eight rows selected in Orbit](docs/screenshots/orbit/block.png) | ![Looping positions 002 and 003](docs/screenshots/orbit/range.png) |
+
+1. Load **ORBIT.ANT**. In **Q**, move to 003 and press **Shift+D**. The tracker finds an empty, unassigned pattern and opens the copy. Bar 1 keeps the original.
+2. In **W**, press **Shift+B** and move the arrows to mark a passage. **Shift+plus/minus** transposes it. **Shift+U/F** adjusts note volumes. **Ctrl+C/X** copies or cuts. Paste with **Ctrl+V**, or **Ctrl+M** to skip empty cells.
+3. In **Q**, press **Shift+L** at 002 and again at 003. The two bars repeat until **Space** stops playback. **Esc** in Song releases the loop and keeps playback running.
+
+**Hear a stereo echo.** Load [ECHO.ANT](examples/echo/ECHO.ANT) and compare L2 with R2. To make your own, mark a passage in one voice, choose a delay with **Ctrl+R**, then press **Shift+E**. The opposite POKEY plays a quieter answer. Each repeat is an editable note. [Listen to Echo](examples/echo/Echo.mp3) · [Echo workshop](docs/MANUAL.md#write-a-stereo-echo)
+
+See the [Orbit workshop](docs/MANUAL.md#make-a-variation) for the exact keys. ANT files keep their V037 layout.
 
 ## Write your first song
 
-Follow the [user manual](docs/MANUAL.md) or [print the ten-page PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf).
+Follow the [user manual](docs/MANUAL.md) or [print the twelve-page PDF](docs/Atari-Neo-Tracker-V042-Manual.pdf).
 Pages 3 and 4 walk through **Orbit**, an original four-bar loop entered entirely in Atari800.
 The kit includes [ORBIT.ANT](examples/orbit/ORBIT.ANT), the [standalone player](examples/orbit/ORBIT.XEX)
 and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctrl+L**, type **ORBIT**, press **Return**, then **Space**.
@@ -85,9 +103,9 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 ## Build and verification
 
-With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v041-beta.6.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
+With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v042-dev.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
-V041 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
+V042 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 
 ## Licensing
 

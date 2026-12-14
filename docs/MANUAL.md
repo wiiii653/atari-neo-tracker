@@ -1,4 +1,4 @@
-# Atari Neo Tracker V041 · User manual
+# Atari Neo Tracker V042 · User manual
 
 PAL Atari XL/XE · Stereo POKEY
 
@@ -42,6 +42,7 @@ Use **-xe** in place of **-xl** for the 130XE. Mount a dedicated music folder be
 | 3 and 4 | Enter Orbit, copy a pattern and arrange the song. |
 | 5 to 7 | Shape sounds, control playback and edit notes. |
 | 8 to 10 | Save, export, troubleshoot and recover files. |
+| 11 and 12 | Clone a bar, rehearse a transition and write a stereo echo. |
 
 ## Read the tracker
 
@@ -199,11 +200,13 @@ The song order is a list of pattern numbers. Position 001 plays first. If two po
 | Left / Right | Change the assigned pattern. Changing an entry after the end extends the order through that position. |
 | <  /  > | Move back or forward by 16 positions. |
 | Shift+A | Assign the pattern currently open in W to this position. |
+| Shift+D | Clone the pattern at this position and open the copy in W. Instruments stay shared. |
+| Shift+L | Mark the first and last bars of a rehearsal loop. See page 11. |
 | Return | Open the pattern assigned to the selected position in W. |
-| A / Backspace | Insert a repeat after this position or remove the current position. Removing a position keeps the pattern in memory. |
-| L | End the song at this position. Extending it later can expose older assignments. Check each newly active position. |
+| A / Backspace | Insert a repeat or remove this position. The pattern stays in memory. |
+| L | Set the end here. Extending the song can reveal older assignments. |
 | B | Switch between fixed ticks and BPM. Each switch back to BPM starts at 128. |
-| T / Y | Speed up or slow down. Range is 40 to 250 BPM or 12 to 75 ticks per row. Fewer ticks means faster playback. |
+| T / Y | Adjust 40 to 250 BPM or 12 to 75 ticks per row. Fewer ticks play faster. |
 | S | Cycle swing from 0 to 6. Swing delays every second row, keeping the duration of a pair unchanged. |
 
 ### Control playback
@@ -218,7 +221,7 @@ The song order is a list of pattern numbers. Position 001 plays first. If two po
 
 **Change just the third bar of Orbit**
 
-Stop. In Q, select 003 and press **Return**. In W, press **Ctrl+C**, **4**, **Ctrl+V** to make pattern 03. Press **Q**, **Shift+A**, then **Return**. You can now edit bar 3 independently. Instruments remain shared.
+Stop. Select 003 in Q and press **Shift+D**. The first free pattern in Orbit is 10 hex. **Ctrl+Z** restores the original assignment and frees the copy.
 
 ## Edit a pattern
 
@@ -241,15 +244,15 @@ Each voice is a vertical column. A note triggers a new sound, a tie extends it a
 
 | Keys | Action |
 | --- | --- |
-| Ctrl+C / Ctrl+V | Copy or replace the entire pattern in W. In E these shortcuts act on the instrument instead. |
+| Ctrl+C / Ctrl+V | Copy the marked block or the whole pattern. Paste a block at the cursor or a pattern from row 0. In E these keys copy and paste an instrument. |
 | Shift+C / Shift+V | Copy or replace all 16 rows of the selected voice only. |
-| Shift+minus / Shift+plus | Transpose one voice down or up by one semitone. If a note would go out of range, the entire operation is cancelled. |
+| Shift+minus / Shift+plus | Transpose a block or voice by one semitone. Shift+F and Shift+U lower or raise its volume. See page 11. |
 | Ctrl+K / Ctrl+J | Insert a blank cell or delete a cell in one voice. Inserting pushes the last cell off the bottom. |
 | Ctrl+Z / Ctrl+Y | Undo or redo up to eight edits. Undo can switch screens. A new edit clears redo. Loading or starting a song clears history. |
 
 **Transfer parts between songs**
 
-Pattern, voice and instrument clipboards are separate and survive a load. Save the source song first. Copy a phrase, load the destination and paste into a free pattern. The phrase uses the destination instruments by number, so copy any required patches separately.
+Blocks and patterns share a clipboard. Voice and instrument copies are separate. All survive a load. Save the source song first. Copy a phrase, load the destination and paste into a free pattern. The phrase uses the destination instruments by number, so copy any required patches separately.
 
 ## Save and reopen
 
@@ -271,19 +274,19 @@ Press **Esc**. At a confirmation, **N** also cancels.
 
 ### Names and overwrite protection
 
-Use one to eight letters or digits, starting with a letter. Type just the name. The tracker adds **D1:** and **.ANT**. To save in place, keep the suggested name, press **Return** and confirm with **Y**. V041 verifies the new data before replacing an existing song. Keep enough free space for another copy. See page 10 for recovery.
+Start with a letter. Use up to eight letters or digits. The tracker adds **D1:** and **.ANT**. To replace the suggested file press **Return**, then **Y**. Keep enough space for a second copy. See page 10 for verification and recovery.
 
-In Q, **0** selects TRACKER.ANT. **1** through **9** select TRACKER1.ANT through TRACKER9.ANT. These are filename shortcuts. **D-** means a custom name. Press **Ctrl+S** or **Ctrl+L** to perform the operation.
+In Q, **0** selects TRACKER.ANT. **1** to **9** select TRACKER1.ANT to TRACKER9.ANT. **D-** means a custom name. Press **Ctrl+S** or **Ctrl+L** to use it.
 
 ### Load a project
 
-Press **Ctrl+L**, then **Ctrl+B** to list the projects on D1. The prompt shows this shortcut as **C-B FILES**. Use **Up / Down** to choose a file and **Return** to open it. **Esc** returns to the filename prompt. In Save, **Ctrl+B** copies the selected name into the Save prompt for review.
+Press **Ctrl+L**, **Ctrl+B** (C-B FILES) to list projects on D1. Choose with **Up / Down**, then **Return**. **Esc** goes back. In Save, **Ctrl+B** lets you pick a name for review.
 
-Press **Ctrl+L**, type the name and press **Return**. Press **Y** only if you can discard unsaved changes. A failed read leaves the current song in memory. When the .ANT file is missing, Load tries .V35. Press **Tab** in Load to select .V35 explicitly. Saving writes the V037 layout with the .ANT extension.
+Or type a name after **Ctrl+L** and press **Return**. Confirm with **Y** to discard unsaved edits. Failed loads preserve the song. Load tries .V35 if .ANT is missing. **Tab** selects .V35 directly. Saves use .ANT.
 
 **If a write fails**, keep the editor running. Check free space or mount a different writable disk on D1. Save under a fresh name and wait for SAVED before restarting.
 
-**Ctrl+N**, then **Return** starts a blank song. **Ctrl+D**, then **Return** replaces it with the built-in demo. Save your work first. Press **Esc** instead of Return to cancel either request.
+Save first. **Ctrl+N** starts a blank song and **Ctrl+D** loads the demo. **Return** confirms either command. **Esc** cancels.
 
 **Before the next note**
 
@@ -304,11 +307,11 @@ The browser’s **Open** and **Save** buttons use its own .v035.json songs. That
 | Symptom | What to check |
 | --- | --- |
 | DISK ERROR | Check the name, D1 mapping, free space and write access. For the Linux command on page 1, start in the folder containing the files. Try saving to a new name. |
-| Garbled file picker | Press **Esc** to close it. Beta 5 fixes this display issue on extended-memory patterns. |
+| NO FREE PAT | Every pattern has data or an assignment, including hidden positions. See page 11. |
 | BAD FILE | Check that the file is a complete native project. Renaming a JSON or XEX file cannot convert it. Try a backup. |
 | NEEDS 130XE | Open this song on an expanded machine. If you have just crossed the XL limit while editing, undo the change before saving. Check the pattern count in Save. See page 10. |
 | The song is silent | Check stereo POKEY, mute and solo. Open the first position with Q and Return. Make sure a real note starts the phrase and the assigned instrument has audible volume. |
-| PITCH LIMIT | One note would fall outside C1 to B6. Edit that note or transpose in the other direction. |
+| PITCH LIMIT | A note would fall outside C1 to B6. VOL LIMIT protects the volume range 1 to F. |
 | Two voices changed | Check L. Turn Link off in W with Tab and undo the unwanted edit. If several bars changed, check for shared patterns and instruments. |
 | The cursor skips rows | Cycle Ctrl+R to STEP 1. Turn off Follow with Shift+W if the pattern changes during playback. |
 
@@ -318,7 +321,7 @@ TRACKER.XEX opens the editor. ORBIT.ANT holds the editable score. ORBIT.XEX is a
 
 ## Protect your projects
 
-**Save checks the entire file.** V041 reads the new data back and compares every byte with the song in memory. An existing song stays in place during this check. Wait for the result before changing disks or switching off.
+**Save checks the entire file.** V042 reads the new data back and compares every byte with the song in memory. An existing song stays in place during this check. Wait for the result before changing disks or switching off.
 
 ### Choose the right project size
 
@@ -338,10 +341,81 @@ When you confirm an overwrite, the tracker writes a **.TMP** file beside the old
 | Message | What to do |
 | --- | --- |
 | DISK ERROR | Keep the tracker open. Try a fresh name on a writable disk with space. Some handlers do not support the rename needed for an overwrite. |
-| TMP/BAK EXISTS | A file with the same base name already uses one of these extensions. V041 leaves it alone. Choose another name. |
+| TMP/BAK EXISTS | A file with the same base name already uses one of these extensions. V042 leaves it alone. Choose another name. |
 | SAVED + BAK | The new song is installed. The previous version remains as .BAK. Preserve it separately before the next overwrite. |
 | RECOVER .BAK | The old version could not be put back. Save the song in memory under a fresh name. Keep both the .BAK and .TMP files. |
 
 **After an interruption**
 
 Using DOS or the host computer, copy any remaining .BAK and .TMP files to different, unused names such as OLD.ANT and TEST.ANT. Load and listen to each copy before removing anything. An interrupted .TMP may be incomplete.
+
+## Make a variation
+
+Load **ORBIT.ANT** and stay stopped. In **Q**, press **Down** twice to reach 003. Press **Shift+D**. The tracker opens pattern 10 in W. Only bar 3 now points to this copy. The other bars keep their notes.
+
+![The first eight rows of L3 selected in pattern 10](screenshots/orbit/block.png)
+
+**Mark the melody**
+
+From L1 row 0 press **Right** twice, **Shift+B**, then **Down** seven times. BLOCK 1X08 means one voice across eight rows. The gold notes and dots show the selection.
+
+**Make it answer**
+
+Press **Shift+plus** twice to raise these four notes by a whole tone. Press **Shift+U** once for more volume. Press **Esc** to finish.
+
+### Move or layer a block
+
+| In W | What happens |
+| --- | --- |
+| Shift+B, arrows | Mark opposite corners in either direction. Follow switches off. Esc cancels the mark. |
+| Ctrl+C / Ctrl+X | Copy or cut the selection. Both release the mark. Cutting requires a mark. |
+| Ctrl+V / Ctrl+M | Paste at the top left of the destination. Ctrl+V replaces every cell. Ctrl+M skips empty cells and keeps ties. BLOCK TOO BIG means the entire block must fit. |
+| Shift+F / Shift+U | Lower or raise note volumes by one. Like transpose, this affects the marked block or the whole voice. One note at a limit cancels the edit. |
+
+![Looping positions 002 and 003 in Song](screenshots/orbit/range.png)
+
+**Hear the transition**
+
+Press **Q**, **Up**, **Shift+L**, **Down**, **Shift+L**. LOOP 002-003 repeats both bars. **Esc** in Q releases the loop. **Space** stops and clears it.
+
+**Save the variation**
+
+Press **Ctrl+S**, type **ORBITVAR**, then **Return**. The file keeps the new notes and order. The loop points stay out of the file.
+
+## Write a stereo echo
+
+Load **ECHO.ANT**. Press **Space** and listen on headphones for the melody moving from L2 to R2.
+
+![Echo playing on two POKEYs](screenshots/echo.png)
+
+**Read the reply**
+
+In pattern 01, L2 starts on A-419. Two rows later R2 answers with A-416. The last digit is the volume. Both use instrument 1.
+
+**Listen closely**
+
+Move to L2 and press **Shift+R** to solo it. Move to R2 and press **Shift+R** again to hear the reply alone. Press it once more to hear the full mix.
+
+### Build a call and response
+
+Start **TRACKER.XEX** fresh. Press **Right** for L2, **I** for instrument 1 and **O** for octave 4. Check STEP 1.
+
+```text
+Z   -   X   -   C   -   B   -
+```
+
+From row 8 press **Up**, **Shift+B**, then **Up** seven times to mark rows 0 to 7. Press **Ctrl+R** for STEP 2. Press **Shift+E**, then **P**. R2 answers at row 2. Compare with **Ctrl+Z** and **Ctrl+Y** while it loops.
+
+### Choose the space between notes
+
+| Setting or message | What to do |
+| --- | --- |
+| STEP 0 | Double the part on the opposite chip with no delay. |
+| STEP 1, 2, 4 or 8 | Delay the answer by this many rows. Ctrl+R changes the delay while the block stays marked. |
+| MARK 1 VOICE | Select one voice with at least one note. Avoid starting on a tie. |
+| VOICE BUSY | Leave the destination span empty. A tie immediately after the answer also blocks it. Choose a different delay or shorten the phrase. |
+| BLOCK TOO BIG | Reduce STEP or select fewer rows so the answer ends by row F. |
+
+**Edit the echo**
+
+Shift+E copies notes and ties, reducing volume by three to a minimum of 1. The clipboard stays intact. Try Shift+F on R2 for a softer reply.

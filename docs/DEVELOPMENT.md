@@ -25,12 +25,13 @@ make check PYTHON=.venv/bin/python
 | --- | --- |
 | `make tracker-native` | `build/v035-tracker-native.xex` |
 | `make tracker` | `build/v035-tracker.html` |
-| `make all` | Both editors and `build/tracker-v041-beta.6.zip` |
+| `make all` | Both editors and `build/tracker-v042-dev.zip` |
 | `make check` | Native editing, memory, interrupt and export tests |
-| `make check-orbit` | Compose Orbit in Atari800, verify playback and test V041 saves, Link and capacity |
+| `make check-orbit` | Compose Orbit in Atari800, verify playback and test V042 saves, Link and capacity |
+| `make check-echo` | Compose Echo with 446 key presses, then verify every delayed voice and the saved score |
 | `make check-timing` | Atari800 stereo recording comparisons |
 
-The native app version is V041. The [ANT format specification](ANT-FORMAT.md)
+The native app version is V042. The [ANT format specification](ANT-FORMAT.md)
 describes the V037 project layout. The original playback engine is v035.
 The Atari filename prompt lives in `tools/tracker/filenames.inc`, disk I/O
 and validation in `projects.inc` and `save.inc`, and the browser reader in `music.js`.
@@ -41,6 +42,46 @@ For a new build, test the ZIP in an empty folder. Load the example, make a
 change in each editor and save under a new name. Check the saved song after
 a reload. For hardware reports include the XEX SHA-256, machine model,
 memory expansion, video standard, OS, storage device and stereo setup.
+
+## Native editing in V042
+
+- `blocks.inc` walks an inclusive rectangle, storing packed cell pairs in
+  PAT_COPY. A zero clip width means whole-pattern paste. The editor stages
+  changes in the 256-byte DISK_BUFFER outside CIO, validates the complete
+  operation, then takes a history snapshot only if the pattern differs.
+- `echo.inc` stages a single marked voice on its opposite chip. It checks
+  the whole delayed range and the following tie before committing. The
+  operation uses no interrupt time or new audio registers. The pattern
+  display now computes hex digits in the UI to free 320 table bytes.
+- `clone.inc` uses that buffer first as a map of all 192 order entries and
+  then to copy 192 bytes between banks. A clone record stores the original
+  pattern ID at history offset 197. Other records use $FF there. Undo
+  detaches the order entry before clearing the clone. Forward edits and
+  redo publish the complete pattern before switching the order entry.
+- `rehearsal.inc` stores one-based inclusive positions. A zero end means
+  normal playback. The ISR checks the end once per bar and resets the
+  fractional accumulator when wrapping. Editing the order can invalidate
+  a marker. The editor checks bounds before releasing the order snapshot.
+- The V042 binary has 175 bytes free below the $BC00 limit. Check the
+  build guard in `build_native.py` before extending it. The disk buffer,
+  XEX load address and OS vector addresses are unchanged.
+
+## Rebuild the printed manual
+
+The kit includes a checked-in PDF. To edit it, change `docs/MANUAL.md`.
+Each second-level heading starts a page. Update the layout table in
+`tools/tracker/build_manual.py` when adding pages or tables. On Linux
+install Lato and DejaVu Sans Mono in the system TrueType font directory,
+then run the following from the repository root.
+
+```sh
+.venv/bin/python -m pip install reportlab==5.1.3
+make manual PYTHON=.venv/bin/python
+make all PYTHON=.venv/bin/python
+```
+
+The renderer checks page height. Render the PDF and inspect screenshots
+and line wrapping before packaging it.
 
 ## PAL audio timing
 
@@ -60,12 +101,12 @@ POKEY register recording and the Altirra OS. It uses a temporary folder,
 scripted key events and a copy of the kit's projects.
 
 ```sh
-make check-orbit check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
+make check-orbit check-echo check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
 ```
 
 ## Storage and history
 
-The V041 save path uses CIO on D1. A read-only probe distinguishes an
+The V042 save path uses CIO on D1. A read-only probe distinguishes an
 absent name from an inaccessible one. The editor writes new names
 directly. For a confirmed replacement it first checks that the sibling
 .TMP and .BAK names are unused. It writes the temporary file, closes
@@ -104,6 +145,11 @@ fallback and saved as `IMPALA.ANT` with identical bytes. On an emulated
 `TONE.ANT`. Its exported register stream matched the specified 50 ticks
 of A4 followed by 350 ticks of silence.
 
+The page 11 replay clones Orbit position 003, transposes the first half
+of L3 and raises those note volumes. It checks the complete ORBITVAR.ANT
+file, all 18 register bytes of the first 748-tick rehearsal pass and the
+six control registers on the second pass.
+
 The live-edit regression measured 3,360 updates per voice on each of
 the three PAL models. With all six voices changing on every tick, each
 voice maintained a 78-scanline interval during pitch, instrument and
@@ -114,7 +160,7 @@ unedited recording at scanline resolution. A full five-minute pass with
 Physical hardware, NTSC and DOS disk images remain unverified.
 
 SHA-256 of the tested native editor XEX
-`8be290c94dbc1346774694a80a299c3b2f1e2aed37d4e3bc77f8e323e9161f1c`
+`82aeae043ae233ea1df6ee58a0a85994cc926c25bdf0e7d9b8c56cf6fbd8038c`
 
 
 ## Browser keyboard regression

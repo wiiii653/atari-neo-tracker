@@ -97,7 +97,7 @@ class Panel:
     def __init__(self, active):
         self.data = bytearray(960)
         self.put(0, 0, [BRIGHT+LOGO, BRIGHT+LOGO2])
-        self.put(0, 3, 'V041', True)
+        self.put(0, 3, 'V042', True)
         for tab, (x, label) in enumerate([(16, 'W PATTERN'), (8, 'Q SONG'),
                                           (27, 'E INST'), (34, '/ HELP')]):
             self.put(0, x, list(map(cap, label)) if active == tab else label)
@@ -133,16 +133,16 @@ def screens():
         grid.put(3, 4 + 6*i, name, True)
         if i:
             grid.column(2 + 6*i, 3, 19, DIV if i == 3 else GAP)
-    grid.hints([('SPACE', 'PLAY'), ('P', 'LOOP'), ('R', 'MUTE'),
-                ('I', 'INSTRUMENT'), ('O/K', 'OCTAVE'), ('U/F', 'VOLUME')])
+    grid.hints([('SPACE', 'PLAY'), ('P', 'LOOP'), ('SH E', 'ECHO'),
+                ('SH B', 'BLOCK'), ('O/K', 'OCTAVE'), ('U/F', 'VOLUME')])
 
     song = Panel(1)
     for x in (0, 13, 26):
         song.put(3, x+2, 'POS   PAT', True)
         if x:
             song.column(x, 3, 19, DIV)
-    song.hints([('A', 'REPEAT'), ('BS', 'REMOVE'), ('L', 'SET END'),
-                ('T/Y', 'TEMPO'), ('B', 'BPM/TICK'), ('S', 'SWING')])
+    song.hints([('A', 'REPEAT'), ('SH D', 'CLONE'), ('L', 'SET END'),
+                ('T/Y', 'TEMPO'), ('B', 'BPM/TICK'), ('SH L', 'LOOP')])
 
     sound = Panel(2)
     for y, name in enumerate(('WAVE', 'FADE', 'RATE', 'END')):
@@ -162,13 +162,13 @@ def screens():
     help_screen.column(20, 3, 19, DIV)
     for y, x, title, rows in [
         (3, 2, 'TRANSPORT', ['SPACE PLAY/STOP', 'P LOOP  R MUTE', 'SH R SOLO',
-          'SH SPACE POSITION', 'SH W FOLLOW', 'Q W E SWITCH']),
+          'SH SPACE POSITION', 'SH W FOLLOW', 'SH E STEREO ECHO', 'SH L RANGE IN/OUT']),
         (11, 2, 'PATTERN', ['Z-M NOTES  - TIE', 'ENTER PICK/A SET', 'TAB LINK  BS CUT',
-          'SH C/V VOICE', 'SH -/+ TRANSPOSE', '^K/J INS/DEL', '^R STEP  <> PAT', 'SH <> JUMP 16']),
-        (3, 22, 'SONG', ['L END  A REPEAT', 'SH A SET PAT', 'BS REMOVE',
+          'SH C/V VOICE', 'SH -/+ TRANSPOSE', '^K/J INS/DEL', 'SH B BLOCK  ESC', 'SH U/F VOLUME']),
+        (3, 22, 'SONG', ['L END  A REPEAT', 'SH A SET PAT', 'SH D CLONE', 'BS REMOVE',
           'ENTER OPEN PAT', '<> JUMP 16', '0-9 DISK SLOT']),
-        (11, 22, 'EDIT + DISK', ['^Z/Y UNDO/REDO', '^C/V COPY/PASTE', 'SH I PREV INST',
-          '^S SAVE AS', '^L LOAD/^B FILES', '^N NEW', '^D EXAMPLE', '* UNSAVED']),
+        (11, 22, 'EDIT + DISK', ['^Z/Y UNDO/REDO', '^C/V COPY/PASTE', '^X CUT  ^M MIX',
+          '^S SAVE AS', '^L LOAD/^B FILES', '^N NEW  ^D DEMO', '^R STEP  <> PAT', 'I/SH I INST']),
     ]:
         help_screen.put(y, x, list(map(cap, title)))
         for i, line in enumerate(rows):

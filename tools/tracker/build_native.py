@@ -69,8 +69,6 @@ def tables():
               for name, shift in [('duration_lo', 0), ('duration_hi', 8), ('duration_whole', 16)]}
     for name, divisor in [('hundreds', 100), ('tens', 10), ('units', 1)]:
         tables[name] = [16 + n // divisor % 10 for n in range(251)]
-    for name, divisor in [('hex_hi', 16), ('hex_lo', 1)]:
-        tables[name] = [ord(f'{n // divisor % 16:X}') - 32 for n in range(160)]
     tables.update(ui.tables())
     # Atari OS CH codes indexed without the Shift bit. Zero rejects
     # punctuation and control keys rather than exposing DOS wildcards.

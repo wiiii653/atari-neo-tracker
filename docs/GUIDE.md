@@ -1,6 +1,6 @@
 # Atari Neo Tracker · Musician’s guide
 
-See the [V041 user manual](MANUAL.md) for a step-by-step lesson using the
+See the [V042 user manual](MANUAL.md) for a step-by-step lesson using the
 included **ORBIT.ANT**. Press **Ctrl+L**, type **ORBIT**, then press
 **Return** and **Space** to play it.
 
@@ -44,10 +44,9 @@ Press Space again to stop.
 2. With the cursor on the first bass note, press **Return** to pick its
    instrument and volume. Press **E** and change Wave with left/right.
    Move down to Fade and try turning it off while the pattern plays.
-3. Press **W** and **Ctrl+C** to copy pattern 0. Press **>** three times
-   to select pattern 3 and **Ctrl+V** to paste. Press **Q**, move to
-   position 3 and press right three times to assign pattern 3. This copy
-   has independent notes and shares the same instruments.
+3. In **Q**, select position 003 and press **Shift+D**. The copy opens
+   in W. Its notes are independent and it shares the original instruments.
+   The current P loop still plays the original pattern.
 4. Stop the loop with **P** in Pattern or Instrument. Press **Space** to
    play the new arrangement. To start fresh press **Ctrl+N**, then
    **Return**. Any other ordinary editing key cancels the prompt.
@@ -94,6 +93,9 @@ stays on until the next save.
 | Up / down | Select one of 192 positions. Each page shows three columns of 16. |
 | Left / right | Assign a pattern. Editing past the end extends the song. |
 | < / > | Move by 16 positions. |
+| Shift+D | Clone the pattern at the current active position and open it in W. This turns Follow off. |
+| Shift+L | Set the first bar, move to the last bar and press again to rehearse this range. |
+| Esc | Cancel the first marker or leave the active range while playback continues. |
 | Shift+A | Assign the pattern currently open in W in one step. |
 | Return | Open this position's pattern. |
 | A / Backspace | Insert a linked repeat after the position or remove the position. |
@@ -101,6 +103,21 @@ stays on until the next save.
 | B | Switch between fixed ticks and BPM. Entering BPM mode starts at 128. |
 | T / Y | Speed up or slow down within 12–75 ticks per row or 40–250 BPM. |
 | S | Cycle swing from 0 to 6. Each pair of rows gains ticks on the first row and loses them on the second. |
+
+**Clone safely.** Press **A** to insert a linked repeat, then **Shift+D** to
+make the repeat independent. Clone looks for an empty pattern absent from
+all 192 positions, including hidden ones. It skips unassigned music and
+tries XL slots before XE slots. The default order reserves 00 through 0F,
+so the first clone in Orbit is 10 hex. **NO FREE PAT** leaves the project
+alone. The full LESSIKNO arrangement already uses all 160 patterns.
+Undo restores the assignment, the destination pattern and the file size.
+
+**Rehearse.** The first **Shift+L** turns Follow off so you can move.
+An earlier position replaces the start. A second press there or later
+starts the loop with Follow on. **LOOP 002-003** includes both bars.
+**Shift+L** again or **Esc** in Q releases the loop. **Space** stops it.
+Starting a different transport, accessing disk or shortening the song
+past a marker clears the range. These markers stay out of saved files.
 
 ### W · Pattern
 
@@ -127,10 +144,43 @@ give about 125 BPM at four updates per PAL frame.
 | Tab | Link entry, apply, tie and erase to the opposite stereo voice. An L marks linked mode. |
 | R / Shift+R | Mute or solo a voice. Solo overrides the mute mix until released. |
 | Shift+C / Shift+V | Copy or replace a single voice across all 16 rows. |
-| Shift+minus / Shift+plus | Transpose that voice by one semitone. Notes outside C-1 to B-6 cancel the whole edit. |
+| Shift+E | Echo a marked voice on the opposite POKEY after STEP rows. The new notes are three volume units quieter, with a minimum of 1. |
+| Shift+B, arrows | Mark a rectangle in either direction. Shift+B again or Esc cancels it. |
+| Shift+minus / Shift+plus | Transpose a block or voice by a semitone. Range is C-1 to B-6. |
+| Shift+F / Shift+U | Lower or raise note volumes in a block or voice by one. Range is 1 to F. |
 | Ctrl+K / Ctrl+J | Insert a blank cell or delete a cell. Insertion drops the final cell in that voice. |
-| Ctrl+C / Ctrl+V | Copy or replace a complete pattern. |
+| Ctrl+C / Ctrl+X | Copy or cut the marked block. With no mark Ctrl+C copies the whole pattern and Ctrl+X does nothing. |
+| Ctrl+V / Ctrl+M | Paste including cuts or mix only notes and ties. |
 | P | Start or stop a loop of the selected pattern. |
+
+![An eight-row melody block in Orbit](screenshots/orbit/block.png)
+
+**BLOCK 1X08** means one voice wide and eight rows high. The cursor and
+anchor are both included. Marking turns off Follow. Pitch and volume
+changes keep the mark for repeated adjustments. One note beyond a limit
+cancels the whole change. Ties and rests keep their values. Without a mark,
+these shortcuts adjust all 16 rows of the cursor voice. Stereo Link does
+not mirror block edits.
+
+Copy or cut releases the mark. Use the cursor as the top left of a block
+paste. **BLOCK TOO BIG** means move up or left and try again. A whole
+pattern copy always pastes from L1 row 0. Blocks and whole patterns share
+one clipboard. Shift+C and Shift+V still use a separate voice clipboard.
+Try the [Orbit workshop](MANUAL.md#make-a-variation).
+
+### Stereo echo
+
+Load **ECHO.ANT** and listen on headphones. The kit also includes Echo.mp3. Compare L2 and R2. Each
+right-hand note answers the left two rows later. The repeat is editable
+and the player needs no extra effect commands.
+
+To create your own, mark part of one voice with **Shift+B** and the
+arrows. **Ctrl+R** cycles the delay while the mark stays active. Choose
+STEP 0 for a quieter double or 1, 2, 4 or 8 for an echo. Press **Shift+E**.
+The source stays intact. The opposite voice must be clear over the whole
+destination and have no tie immediately after it. **VOICE BUSY** protects
+existing notes. **MARK 1 VOICE** means select one voice with at least one
+note and avoid starting on a tie. **Ctrl+Z** removes the echo in one step.
 
 ### E · Instrument
 
@@ -187,7 +237,7 @@ also requires **Y**. Press **N** or **Esc** to cancel either confirmation.
 A failed load preserves the project in memory. A successful load clears
 Stereo Link. Press **Tab** in Pattern to turn it on again.
 
-V041 reads back the complete file to verify each save. Replacing an
+V042 reads back the complete file to verify each save. Replacing an
 existing song requires enough space for a second copy and a DOS handler
 that supports renaming. The tracker verifies the temporary file before
 renaming the old project to .BAK, installing the new project and removing

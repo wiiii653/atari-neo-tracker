@@ -1,6 +1,6 @@
 # Orbit
 
-An original four-bar loop for the [V041 user manual](../../docs/MANUAL.md).
+An original four-bar loop for the [V042 user manual](../../docs/MANUAL.md).
 It runs at 128 BPM with swing 2. Three patterns play in the order
 `00 01 00 02`. Listen for the repeated bass line underneath the three
 different lead phrases.
@@ -13,7 +13,7 @@ different lead phrases.
 
 Use **Ctrl+S** and a different name to keep your own version. To recreate
 the song from an empty tracker, follow pages 3 and 4 of the
-[printable manual](../../docs/Atari-Neo-Tracker-V041-Manual.pdf).
+[printable manual](../../docs/Atari-Neo-Tracker-V042-Manual.pdf).
 
 ## Parts
 
@@ -27,6 +27,8 @@ the song from an empty tracker, follow pages 3 and 4 of the
 
 The editor wrote the project through Atari800's D1 device. The
 [lesson check](../../tools/tracker/check_orbit.py) starts from the locally built
-V041 kit and types the notes using Atari800 input playback. It compares
+V042 kit and types the notes using Atari800 input playback. It compares
 the resulting file with this example, reboots the emulator, reloads it,
 plays it and saves a second copy.
+
+[Page 11](../../docs/MANUAL.md#make-a-variation) turns the third bar into a variation. The Atari800 check also saves ORBITVAR.ANT and compares the two-bar rehearsal with the offline compiler.

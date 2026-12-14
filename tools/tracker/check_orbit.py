@@ -1,4 +1,4 @@
-"""Reproduce the Orbit lesson using only V041 keyboard input in PAL Atari800."""
+"""Reproduce the Orbit lesson using only V042 keyboard input in PAL Atari800."""
 
 import os
 from pathlib import Path
@@ -6,13 +6,16 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-ROOT = Path(__file__).resolve().parents[2]
-KIT = ROOT / 'build/tracker-v041-beta.6.zip'
+from build_kit import KIT, ROOT
+
 SONG = ROOT / 'examples/orbit/ORBIT.ANT'
 KEYS = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (
     0x3f, 0x15, 0x12, 0x3a, 0x2a, 0x38, 0x3d, 0x39, 0x0d, 0x01, 0x05, 0x00, 0x25,
     0x23, 0x08, 0x0a, 0x2f, 0x28, 0x3e, 0x2d, 0x0b, 0x10, 0x2e, 0x16, 0x2b, 0x17)))
 KEYS.update({
+    '1': 0x1f, 'Shift+E': 0x6a, '4': 0x18,
+    'Shift+D': 0x7a, 'Shift+B': 0x55, 'Shift++': 0x46, 'Shift+U': 0x4b,
+    'Esc': 0x1c, 'Shift+L': 0x40,
     '2': 0x1e, '3': 0x1a, ',': 0x20, '-': 0x0e, 'Up': 0x8e, 'Down': 0x8f,
     'Left': 0x86, 'Right': 0x87, 'Ctrl+R': 0xa8, 'Shift+I': 0x4d, 'Tab': 0x2c,
     'Ctrl+C': 0x92, 'Ctrl+V': 0x90, 'Ctrl+S': 0xbe, 'Ctrl+L': 0x80,
@@ -57,6 +60,44 @@ def replay(work, model, events, frames):
     return trace.read_bytes()
 
 
+def verify_variation(work, model, song):
+    """Page 11. Make bar three independent, edit L3 and rehearse 002-003."""
+    events = [
+        (110, 'Ctrl+L O R B I T Return'),
+        (310, 'Q Down Down Shift+D Right Right Shift+B ' + 'Down '*7 +
+              'Shift++ Shift++ Shift+U Esc Q Up Shift+L Down Shift+L'),
+        (980, 'Space Ctrl+S O R B I T V A R Return'),
+    ]
+    trace = replay(work, model, events, 1350)
+    expected = bytearray(song)
+    expected[3078+2] = 16
+    expected[3593:3785] = song[6:198]
+    for row in range(0, 8, 2):
+        lead = 3593 + 12*row + 4
+        expected[lead] += 2
+        expected[lead+1] += 1
+    if (work / 'ORBITVAR.ANT').read_bytes() != expected:
+        raise AssertionError(f'{model} page 11 variation differs from score')
+    # Recompile just the two bars. The second pass retains the last
+    # frequency in silent channels until they play their first note.
+    compiler = Path(__file__).with_name('music.js').read_text() + """
+        const s = require('fs').readFileSync('ORBITVAR.ANT');
+        s[5] = 2;
+        s.copyWithin(3078, 3079, 3081);
+        process.stdout.write(nativePackets(s));
+    """
+    loop = subprocess.check_output(['node', '-'], cwd=work, input=compiler.encode())
+    start = 310 + (len(events[1][1].split()) - 1)*10
+    window = trace[start*72:980*72]
+    first = next((i for i in range(0, len(window), 18) if window[i+3] & 15), None)
+    if first is None or first > 720 or window[first:first+len(loop)] != loop:
+        raise AssertionError(f'{model} rehearsal does not match bars 2 and 3')
+    second = window[first+len(loop):first+2*len(loop)]
+    if any(second[i::18] != loop[i::18] for i in (3, 5, 7, 12, 14, 16)):
+        raise AssertionError(f'{model} rehearsal failed to wrap')
+    print(f'{model} Orbit variation saved, two passes of {len(loop)//18} stereo ticks')
+
+
 def verify(model):
     with TemporaryDirectory() as directory, ZipFile(KIT) as kit:
         work = Path(directory)
@@ -66,6 +107,7 @@ def verify(model):
         song = (work / 'ORBIT.ANT').read_bytes()
         if song != SONG.read_bytes() or kit.read('ORBIT.ANT') != song:
             raise AssertionError(f'{model} composition differs from the lesson project')
+        verify_variation(work, model, song)
         playback = replay(work, model, [
             (110, 'Ctrl+L O R B I T Return'), (310, 'Space'),
             (755, 'Space'), (790, 'Ctrl+S C O P Y Return')], 960)

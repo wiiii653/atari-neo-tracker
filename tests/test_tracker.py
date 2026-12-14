@@ -303,6 +303,10 @@ class NativeTrackerTests(unittest.TestCase):
         for code in codes:
             self.mem[0x2fc] = code
             budget = 160000 if code in (0x2b, 0x0c) else 6200
+            if code in (0x6a, 0x90, 0x96, 0xa5, 0x46, 0x4e, 0x4b, 0x78):
+                budget = 16000  # staged block edit
+            if code == 0x7a:
+                budget = 180000  # scan all 160 patterns in the worst case
             if code == 0x95:
                 budget = 100000  # directory scan and render
             if isinstance(self.mem, XeMemory) and code in (0x2b, 0x0c):
@@ -593,6 +597,200 @@ class NativeTrackerTests(unittest.TestCase):
         self.keys(0x80, 0x0c, 0x2b)
         self.assertEqual(self.project(), original)
         self.assertEqual(self.compile(self.disk), self.compile(original))
+
+    def test_clone_protects_hidden_assignments_and_unarranged_music(self):
+        self.keys(0xba, 0x0c, 0x37, 0x92)  # demo, copy pattern 01
+        self.mem[self.PROJECT + 3593 + 191] = 4  # unassigned 10 has data
+        original = self.project()
+        self.keys(0x2f, 0x8f, 0x8f, 0x7a)
+        clone = bytearray(original)
+        clone[self.ORDER+2] = 17  # hidden entries still name 00..0F
+        clone[3785:3977] = original[6:198]
+        self.assertEqual(self.project(), clone)
+        self.assertEqual((self.mem[0x2400], self.mem[0x2426]), (17, 0))
+        self.assertEqual(self.compile(clone), self.compile(original))
+        self.keys(0x97)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(self.mem[0x2400], 0)
+        self.keys(0xab)
+        self.assertEqual(self.project(), clone)
+        self.keys(0x90)  # clipboard still has pattern 01
+        self.assertEqual(self.project()[3785:3977], original[198:390])
+        self.keys(0x97, 0x97)
+        self.assertEqual(self.project(), original)
+
+    def test_clone_capacity_and_full_bank(self):
+        self.mem[self.PROJECT+6:self.PROJECT+8] = [48, 10]
+        self.mem[self.PROJECT+self.ORDER:self.PROJECT+self.ORDER+32] = range(32)
+        original = self.project()
+        self.keys(0x2f, 0x7a)
+        self.assertEqual(self.mem[0x240b], 21)
+        self.assertEqual(self.project(), original)
+        self.assertEqual((self.mem[0x2446], self.mem[0x244a]), (0, 0))
+        self.boot(XeMemory())
+        self.mem[self.PROJECT:self.PROJECT+self.SIZE] = original
+        self.keys(0x2f, 0x21, 0x7a)
+        self.assertEqual(self.mem[0x2445], 0)
+        self.assertEqual(self.project()[self.TEMPO+2], 160)
+        self.assertEqual(self.project()[self.ORDER], 32)
+        self.assertEqual(self.mem.banks[0][:192], original[6:198])
+        self.keys(0x97)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(self.mem.banks[0][:192], bytes(192))
+        self.keys(0xab, 0xbe, 0x0c)
+        self.assertEqual(self.disk[6665:6857], original[6:198])
+        self.assertEqual(self.disk[self.ORDER], 32)
+        self.assertEqual(len(self.disk), 31241)
+
+    def test_clone_between_xe_banks_and_reused_history(self):
+        self.boot(XeMemory())
+        self.mem[self.PROJECT+self.TEMPO+2] = 160
+        self.mem[self.PROJECT+self.ORDER:self.PROJECT+self.ORDER+97] = [32, *range(96)]
+        self.mem.banks[0][190:192] = bytes([48, 10])
+        self.keys(0x2f, 0x7a)
+        self.assertEqual(self.mem.banks[1][:192], self.mem.banks[0][:192])
+        self.assertEqual(self.project()[self.ORDER], 96)
+        self.keys(0x97, 0xab)
+        self.assertEqual(self.mem.banks[1][190:192], bytes([48, 10]))
+        self.keys(*([0x17]*8), *([0x97]*8), *([0xab]*8))
+        self.assertEqual(self.project()[self.ORDER], 96)
+
+    def test_block_cut_mix_and_paste_in_both_directions(self):
+        m = self.mem
+        m[self.PROJECT+6:self.PROJECT+10] = [48, 0x3a, 0, 0]
+        m[self.PROJECT+18:self.PROJECT+22] = [1, 0, 53, 0x25]
+        m[self.PROJECT+198+2:self.PROJECT+198+4] = [60, 0x76]
+        original = self.project()
+        self.keys(0x21, 0x87, 0x8f, 0x55, 0x86, 0x8e)  # mark backwards
+        self.run_cpu(24000)
+        self.assertEqual(m[0x2445], 0)
+        self.assertEqual(m[0x3000+4*40+11], ui.char('.') | ui.BRIGHT)
+        self.assertEqual(m[0x3000+5*40+9], ui.char('F') | ui.BRIGHT)
+        self.keys(0x96)  # Ctrl+X
+        self.assertEqual(self.project()[6:22], bytes(16))
+        self.keys(0x97)
+        self.assertEqual(self.project(), original)
+        self.keys(0x37, 0xa5)
+        mixed = bytearray(original)
+        mixed[198:200] = original[6:8]
+        mixed[210:214] = original[18:22]
+        self.assertEqual(self.project(), mixed)
+        self.keys(0x90)
+        mixed[200:202] = bytes(2)
+        self.assertEqual(self.project(), mixed)
+        self.keys(0x97, 0x97)
+        self.assertEqual(self.project(), original)
+        self.keys(0x8e, 0x90)  # too tall at row F
+        self.assertEqual(m[0x240b], 23)
+        self.keys(0x8f, 0x86, 0x90)  # too wide at R3
+        self.assertEqual(m[0x240b], 23)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(m[0x244b], 2)
+        self.keys(0x86, 0x8e, 0x8e, 0x90)  # exactly fits R2..R3 E..F
+        self.assertEqual(self.project()[374:378], original[6:10])
+        self.assertEqual(self.project()[386:390], original[18:22])
+
+    def test_block_rejects_pitch_and_volume_overflow_atomically(self):
+        m = self.mem
+        m[self.PROJECT+6:self.PROJECT+12] = [48, 0x4a, 95, 0x1f, 55, 0x65]
+        m[self.PROJECT+18:self.PROJECT+22] = [1, 0, 0, 0]
+        original = self.project()
+        self.keys(0x55, 0x87, 0x8f, 0x46)
+        self.assertEqual(m[0x240b], 16)
+        self.keys(0x4b)
+        self.assertEqual(m[0x240b], 24)
+        self.assertEqual(self.project(), original)
+        self.assertEqual((m[0x2446], m[0x244a]), (0, 0))
+        self.keys(0x78, 0x4e)
+        self.assertEqual(self.project()[6:12], bytes([47, 0x49, 94, 0x1e, 55, 0x65]))
+        self.assertEqual(self.project()[18:22], original[18:22])
+        self.keys(0x97, 0x97, 0x46, 0x4b)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(m[0x244b], 2)
+        self.keys(0x86, 0x8e, 0x55, 0x87, 0x1c, 0x78)
+        self.assertEqual(self.project()[6:10], bytes([48, 0x4a, 95, 0x1e]))
+
+    def test_block_survives_load_and_empty_operations_keep_xl_capacity(self):
+        self.boot(XeMemory())
+        original = self.project()
+        self.disk = original
+        self.keys(0x36, 0x46, 0x78, 0x55, 0x96)
+        self.assertEqual(self.project(), original)
+        self.assertEqual(self.mem[0x2446], 0)
+        self.keys(0x17, 0x0e, 0x8e, 0x55, 0x8e, 0x92, 0x80, 0x0c, 0x2b, 0x90)
+        self.assertEqual(self.project()[6:20], bytes([48, 10]) + bytes(10) + bytes([1, 0]))
+        self.keys(0x97)
+        self.assertEqual(self.project(), original)
+
+    def test_stereo_echo_preserves_ties_instruments_and_clipboard(self):
+        for voice in range(6):
+            with self.subTest(voice=voice):
+                self.boot()
+                offset = 6+2*voice
+                for index, pair in enumerate(([60, 0x7f], [1, 0], [0, 0], [51, 0xf2])):
+                    start = self.PROJECT+offset+12*index
+                    self.mem[start:start+2] = pair
+                original = self.project()
+                self.keys(*([0x87]*voice), 0x92, 0x55, 0x8f, 0x8f, 0x8f, 0xa8, 0x6a)
+                answer = bytearray(original)
+                for index, pair in enumerate(([60, 0x7c], [1, 0], [0, 0], [51, 0xf1])):
+                    start = 6+2*((voice+3)%6)+12*(index+2)
+                    answer[start:start+2] = bytes(pair)
+                self.assertEqual(self.project(), answer)
+                self.assertEqual(bytes(self.mem[0x2500:0x25c0]), original[6:198])
+                self.assertEqual(self.mem[0x244a], 1)
+                self.keys(0x97)
+                self.assertEqual(self.project(), original)
+                self.keys(0xab)
+                self.assertEqual(self.project(), answer)
+
+    def test_stereo_echo_rejects_collision_overrun_and_detached_ties(self):
+        m = self.mem
+        m[self.PROJECT+6:self.PROJECT+8] = [48, 10]
+        m[self.PROJECT+18:self.PROJECT+20] = [1, 0]
+        self.keys(0x6a)
+        self.assertEqual(m[0x240b], 26)
+        self.keys(0x55, 0x8f, 0x87, 0x6a)
+        self.assertEqual(m[0x240b], 26)  # two voices
+        self.keys(0x86)
+        for offset, note in [(36, 55), (48, 1)]:
+            m[self.PROJECT+offset:self.PROJECT+offset+2] = [note, 8]
+            before = self.project()
+            self.keys(0x6a)
+            self.assertEqual(m[0x240b], 27)
+            self.assertEqual(self.project(), before)
+            m[self.PROJECT+offset:self.PROJECT+offset+2] = [0, 0]
+        self.keys(0x1c, 0x55, 0x6a)
+        self.assertEqual(m[0x240b], 26)  # begins with tie
+        self.keys(0x1c, 0x8e, 0x55, 0x8e, 0x6a)
+        self.assertEqual(m[0x240b], 23)  # reaches past row F
+        self.assertEqual((m[0x2446], m[0x244a]), (0, 0))
+        self.keys(0xa8, 0xa8, 0xa8, 0xa8, 0x6a)  # STEP 0 doubles in place
+        self.assertEqual(self.project()[12:14], bytes([48, 7]))
+        self.assertEqual(self.project()[24:26], bytes([1, 0]))
+
+    def test_rehearsal_range_wrap_cancel_and_shorten(self):
+        self.keys(0xba, 0x0c, 0x2f, 0x8f, 0x40, 0x8f, 0x40)
+        original = self.project()
+        self.run_cpu(24000)
+        self.assertEqual(bytes(v + 32 for v in self.mem[0x339b:0x33a8]), b'LOOP  002-003')
+        def next_position():
+            self.mem[0x2408:0x240a] = [15, 23]
+            self.interrupt(1)
+            self.interrupt(2)
+            self.run_cpu(6200)
+            return self.mem[0x2428]
+        self.assertEqual([next_position() for _ in range(4)], [2, 1, 2, 1])
+        self.assertEqual(self.project(), original)
+        self.keys(0x1c)
+        self.assertEqual([next_position(), next_position()], [2, 3])
+        self.keys(0x21, 0x8e, 0x8e, 0x40, 0x8f, 0x40, 0x00)  # L shortens to 2
+        self.assertEqual(next_position(), 0)
+        self.keys(0x97)
+        self.assertEqual([next_position() for _ in range(3)], [1, 2, 3])
+        self.keys(0x21, 0x40, 0x40, 0x21, 0x21)
+        self.assertEqual([next_position(), next_position()], [1, 2])
+        self.assertEqual(self.project(), original)
 
     def test_lane_operations_and_undo(self):
         self.keys(0xa8, 0x17, 0x16, 0x52, 0x87, 0x50, 0x46)

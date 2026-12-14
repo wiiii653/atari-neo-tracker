@@ -1,6 +1,6 @@
 # Atari Neo Tracker project format (.ANT)
 
-**Binary layout V037 · Native editor V041 · PAL stereo POKEY**
+**Binary layout V037 · Native editor V042 · PAL stereo POKEY**
 
 An ANT file stores one editable song, its pattern bank and 16 instruments.
 It contains everything needed to reconstruct the score. It has no executable
@@ -161,14 +161,17 @@ The [Orbit lesson](https://github.com/wiiii653/atari-neo-tracker/tree/main/examp
 adds a 6,665-byte example with three patterns in the order 00, 01, 00, 02.
 Its SHA-256 is `61da86f9b281a87964ac6029643af5d5c4d2d8067b1153525cb3c0343050a1aa`.
 
-V041 stores capacity in editor history so undo and redo can restore the
+V042 stores capacity in editor history so undo and redo can restore the
 previous file size. The temporary .TMP and backup .BAK names used during
 replacement add no fields to V037. An interrupted write can leave a
 partial .TMP. Validate any recovered copy before use.
 
+V042 clones use an ordinary pattern and order entry. Selections, clipboard
+contents, rehearsal points and undo records exist only in the editor.
+
 ## Legacy input
 
-V041 saves V037 only. The native loader and browser exporter also read
+V042 saves V037 only. The native loader and browser exporter also read
 the following older signatures. Both use the same fixed tick field
 and cell ordering. They have no BPM, swing or capacity bytes.
 
