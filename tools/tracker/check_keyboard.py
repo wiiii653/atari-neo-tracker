@@ -1,5 +1,6 @@
-"""Exercise real Space key events in the packaged offline editor with Playwright."""
+"""Exercise transport and high-note entry in the packaged offline editor with Playwright."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -44,6 +45,27 @@ def main():
         cell.click()
         press('Space')
         assert 'Stop' in play.inner_text()
+        page.click('#play')  # stop playback
+        page.click('#new')
+        page.select_option('#octave', '6')
+        press('m')
+        press(',')
+        page.locator('#piano button').last.click()
+        with page.expect_download() as download:
+            page.click('#save')
+        project = Path(folder) / 'high.v035.json'
+        download.value.save_as(project)
+        notes = json.loads(project.read_text())['patterns'][0]
+        assert [row[0][0] for row in notes[:3]] == [95, 96, 96]
+        page.click('#new')
+        page.set_input_files('#file', project)
+        page.wait_for_function("document.querySelector('#status').textContent.startsWith('Ready')")
+        for row in ('01', '02'):
+            assert 'C-7' in page.locator(f'[aria-label="L1 row {row}"]').inner_text()
+        with page.expect_download() as export:
+            page.click('#export')
+        assert export.value.suggested_filename.endswith('.xex')
+        print('B6 and both C7 input methods passed save, reopen and XEX export')
         browser.close()
         print('Space passed on toolbar, Play, title, keyboard and pointer grid input')
 

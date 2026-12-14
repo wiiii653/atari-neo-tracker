@@ -287,7 +287,9 @@ Typing a space in the song title leaves playback alone.
 1. Press **Space** to hear the example. Press it again to stop. **New** starts
    a blank project. Set the title and tempo, then click a grid cell.
 2. Use **Z S X D C V G B H N J M ,** for the chromatic scale from C up to
-   the next C, or click the piano. Arrow keys move the cursor. Delete or
+   the next C, or click the piano. At octave 6 the comma plays C7. Browser
+   JSON projects support C7. Native ANT projects stop at B6.
+   Arrow keys move the cursor. Delete or
    Backspace clears a step. **Advance** sets how many rows to move after
    entry. Set it to 4 to enter quarter notes.
 3. Pick a sound, volume and gate before entering a note. To edit an existing

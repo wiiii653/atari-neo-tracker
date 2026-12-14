@@ -10,9 +10,11 @@ const copy = obj => JSON.parse(JSON.stringify(obj));
 const tickAt = (row, bpm) => Math.round(row * RATE * 15 / bpm);
 const integer = (n, low, high) => Number.isInteger(n) && n >= low && n <= high;
 
+// The browser piano includes the next C on comma, even in octave 6.
+// JSON stores this pitch directly. Native ANT still ends at B6.
 function validate(p) {
     const validCell = c => c === null || (Array.isArray(c) && c.length === 4 &&
-        integer(c[0], 24, 95) && integer(c[1], 0, instruments.length - 1) &&
+        integer(c[0], 24, 96) && integer(c[1], 0, instruments.length - 1) &&
         integer(c[2], 1, 15) && integer(c[3], 1, ROWS));
     if (p?.version !== 1 || typeof p.title !== 'string' || p.title.length > 32 ||
         !integer(p.bpm, 40, 260) || !Array.isArray(p.patterns) ||

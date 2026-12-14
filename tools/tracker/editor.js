@@ -47,9 +47,12 @@ function download(blob, extension, title = project.title) {
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 $('save').onclick = () => {
-    saved = JSON.stringify(project);
-    download(new Blob([saved], {type:'application/json'}), '.v035.json');
-    statusText('Project downloaded');
+    try {
+        const data = JSON.stringify(validate(project));
+        download(new Blob([data], {type:'application/json'}), '.v035.json');
+        saved = data;
+        statusText('Project downloaded');
+    } catch (e) { statusText('Cannot save project • ' + e.message); }
 };
 $('export').onclick = () => {
     try {

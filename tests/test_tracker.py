@@ -98,6 +98,28 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(stream, packed.ljust(len(stream), b'\xff'))
         self.assertEqual(trace(entries, banks)[0], len(packets))
 
+    def test_browser_top_c_and_native_pitch_limit(self):
+        self.js("""
+            import assert from 'node:assert/strict';
+            const p = song(false);
+            p.patterns[0][0][0] = [96, 0, 9, 1];
+            const restored = validate(JSON.parse(JSON.stringify(p)));
+            assert.equal(restored.patterns[0][0][0][0], 96);
+            const data = packets(restored);
+            const hz = 440 * 2 ** ((96 - 69) / 12);
+            assert.equal(data[0] + 256*data[2], Math.round(CLOCK/(2*hz) - 7));
+            assert.ok(makeXex(restored, player).size > 0);
+            for (const pitch of [23, 96.5, 97]) {
+                p.patterns[0][0][0][0] = pitch;
+                assert.throws(() => validate(p), /Invalid/);
+            }
+            const native = new Uint8Array(1542);
+            native.set([86, 48, 51, 53, 24, 1, 95, 10]);  // V035, B6
+            readNative(native);
+            native[6] = 96;
+            assert.throws(() => readNative(native), /Invalid note/);
+        """)
+
     def test_note_timing_and_limits(self):
         self.js("""
             import assert from 'node:assert/strict';
