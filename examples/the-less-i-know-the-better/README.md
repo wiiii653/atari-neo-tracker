@@ -2,7 +2,7 @@
 
 **Tame Impala · Atari stereo POKEY arrangement · 128 BPM · 160 bars · 5 minutes**
 
-The editable score comes from the release 135 Atari demo’s stereo POKEY data and note timing. **LESSIKNO.ANT** uses envelopes fitted to the demo’s bass and percussion, including separate cells for some bass releases and kick tails. It uses standard Neo Tracker notes and instruments and opens in Beta 2. Playback still uses the sixteenth-note grid and approximates the original register stream.
+The editable score comes from the release 135 Atari demo’s stereo POKEY data and note timing. **LESSIKNO.ANT** uses envelopes fitted to the demo’s bass and percussion, including separate cells for some bass releases and kick tails. It uses standard Neo Tracker notes and instruments and opens in Beta 2 and later. Playback still uses the sixteenth-note grid and approximates the original register stream.
 
 ## Music credits
 
@@ -17,7 +17,7 @@ The editable score comes from the release 135 Atari demo’s stereo POKEY data a
 | [TRACKER1.ANT](TRACKER1.ANT) | Native editor, slot 1 | First 32 patterns of the revised arrangement for an 800XL |
 | [the-less-i-know-the-better.v035.json](the-less-i-know-the-better.v035.json) | Browser editor, **Open** | All 160 bars mapped to the browser’s six presets |
 
-The [V041 Beta 6 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.6.zip) includes the editors and these projects. The preset shortcuts below use the kit filenames on D1.
+The [V042 kit](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v042.zip) includes the editors and these projects. The preset shortcuts below use the kit filenames on D1.
 
 ## Explore the arrangement
 

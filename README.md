@@ -2,9 +2,7 @@
 
 A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes, arrange patterns and shape instruments on the Atari. The offline browser companion turns a saved song into a standalone player XEX.
 
-**[Download V041 Public Beta 6](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v041-beta.6.zip)** · [Beta 6 PDF](docs/Atari-Neo-Tracker-V041-Manual.pdf)
-
-**V042 development** · [Roadmap](docs/ROADMAP.md) · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V042-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
+**[Download V042](https://raw.githubusercontent.com/wiiii653/atari-neo-tracker/main/downloads/atari-neo-tracker-v042.zip)** · [Roadmap](docs/ROADMAP.md) · [User manual](docs/MANUAL.md) · [PDF](docs/Atari-Neo-Tracker-V042-Manual.pdf) · [Controls](docs/GUIDE.md) · [ANT format specification](docs/ANT-FORMAT.md) · [Example song](examples/the-less-i-know-the-better/) · [Build and test](docs/DEVELOPMENT.md)
 
 | **W** · Pattern editor | **E** · Instrument editor |
 |:---:|:---:|
@@ -14,9 +12,9 @@ A six-voice stereo POKEY tracker for **PAL Atari XL/XE** computers. Write notes,
 
 *Atari800, PAL 130XE. Pattern, Instrument and Song show the Tame Impala arrangement. Help shows the new shortcuts during an Orbit rehearsal.*
 
-## V042 development build
+## What’s new in V042
 
-The native Atari editor now lets you make a variation, move a phrase and rehearse a transition. Build the [development kit](docs/DEVELOPMENT.md) with `make`. The published Beta 6 download predates these shortcuts.
+The native Atari editor now lets you make a variation, move a phrase, rehearse a transition and write a stereo echo.
 
 | Make bar 3 independent | Rehearse bars 2 and 3 |
 |:---:|:---:|
@@ -69,7 +67,7 @@ The Atari file picker displays correctly when opened from a pattern in extended 
 
 The kit includes [LESSIKNO.ANT](examples/the-less-i-know-the-better/LESSIKNO.ANT). Mount it on writable **D1**, then press **Ctrl+L**, **Ctrl+B**, and select **LESSIKNO.ANT**. The full song requires a 130XE or compatible expansion.
 
-1. Unzip the Beta 6 kit into a new folder. Set the emulator to **PAL**, enable **stereo POKEY**, disable BASIC and mount that folder as writable **D1**.
+1. Unzip the V042 kit into a new folder. Set the emulator to **PAL**, enable **stereo POKEY**, disable BASIC and mount that folder as writable **D1**.
 2. Run `TRACKER.XEX` and load the project for your machine.
 
 | Machine | Project | Keys after startup |
@@ -103,7 +101,7 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 ## Build and verification
 
-With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v042-dev.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
+With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v042.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
 V042 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
 

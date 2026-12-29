@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
-KIT = ROOT / 'build/tracker-v042-dev.zip'
+KIT = ROOT / 'build/tracker-v042.zip'
 EXAMPLES = ROOT / 'examples/the-less-i-know-the-better'
 
 
