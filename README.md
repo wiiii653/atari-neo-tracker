@@ -35,6 +35,18 @@ Pages 3 and 4 walk through **Orbit**, an original four-bar loop entered entirely
 The kit includes [ORBIT.ANT](examples/orbit/ORBIT.ANT), the [standalone player](examples/orbit/ORBIT.XEX)
 and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctrl+L**, type **ORBIT**, press **Return**, then **Space**.
 
+## Play three full songs
+
+Tideline, Lowlight and Longwave are original songs written for the tracker. Each page lists the sections, voices and instruments and links a stereo recording.
+
+| Song | Tempo and length | Machine |
+| --- | --- | --- |
+| [Tideline](examples/tideline/) | 104 BPM, 2 min 12 s | 64 KiB 800XL or larger |
+| [Lowlight](examples/lowlight/) | 76 BPM with swing, 2 min 35 s | 64 KiB 800XL or larger |
+| [Longwave](examples/longwave/) | 122 BPM, 2 min 39 s | 130XE or compatible expansion |
+
+The V042 kit does not include them. Download an ANT file from its page and put it on **D1**. Press **Ctrl+L**, type the song name, press **Return**, then **Space**.
+
 ## Public Beta 6
 
 The updated manual covers automatic Follow, the D1 file picker, and the Beta 5 display fix. The kit includes the MIT licence for the original tracker code and a separate notice for the music and v035 demo player.

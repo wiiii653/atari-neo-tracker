@@ -29,6 +29,7 @@ make check PYTHON=.venv/bin/python
 | `make check` | Native editing, memory, interrupt and export tests |
 | `make check-orbit` | Compose Orbit in Atari800, verify playback and test V042 saves, Link and capacity |
 | `make check-echo` | Compose Echo with 446 key presses, then verify every delayed voice and the saved score |
+| `make check-songs` | Load Tideline, Lowlight and Longwave in Atari800 and compare every stereo update with the compiler |
 | `make check-timing` | Atari800 stereo recording comparisons |
 
 The native app version is V042. The [ANT format specification](ANT-FORMAT.md)
@@ -101,8 +102,14 @@ POKEY register recording and the Altirra OS. It uses a temporary folder,
 scripted key events and a copy of the kit's projects.
 
 ```sh
-make check-orbit check-echo check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
+make check-orbit check-echo check-songs check-timing PYTHON=.venv/bin/python ATARI800=/usr/bin/atari800
 ```
+
+`tools/tracker/example_songs.py` holds the scores of Tideline, Lowlight
+and Longwave and writes their ANT files. A unit test compares the files
+with the scores. After changing a score, run the file, then
+`check_songs.py record` to capture new recordings in real time. That
+step needs ffmpeg.
 
 ## Storage and history
 
@@ -156,6 +163,10 @@ voice maintained a 78-scanline interval during pitch, instrument and
 order changes. Identical pastes, undo/redo and bank changes matched the
 unedited recording at scanline resolution. A full five-minute pass with
 1,650 scripted key events also matched all 59,833 stereo updates.
+
+Tideline and Lowlight matched the compiler on the 800XL, 130XE and
+1088XE for 26,234 and 30,861 stereo updates. Longwave, with 67 patterns,
+matched 31,780 updates on the 130XE and 1088XE.
 
 Physical hardware, NTSC and DOS disk images remain unverified.
 

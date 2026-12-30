@@ -68,6 +68,30 @@ class TrackerTests(unittest.TestCase):
             assert.ok(makePlayerXex(full, p.title, p.bpm, player).size > 0);
         """)
 
+    def test_example_songs_match_their_scores(self):
+        from tracker import example_songs
+        sizes, songs = {}, {}
+        for name, make in example_songs.SONGS.items():
+            data, patterns, order = make().encode()
+            self.assertEqual(data, example_songs.example(name).read_bytes(), name)
+            sizes[name] = (len(order), len(patterns), data[3592], len(data))
+            songs[name] = list(data)
+        self.assertEqual(sizes, {'TIDELINE': (57, 28, 32, 6665), 'LOWLIGHT': (49, 29, 32, 6665),
+                                 'LONGWAVE': (81, 67, 160, 31241)})
+        self.js(f"""
+            import assert from 'node:assert/strict';
+            const songs = {json.dumps(songs)};
+            const ticks = {{TIDELINE: 26234, LOWLIGHT: 30861, LONGWAVE: 31780}};
+            for (const [name, bytes] of Object.entries(songs)) {{
+                const data = nativePackets(Uint8Array.from(bytes));
+                assert.equal(data.length, ticks[name] * 18, name);
+                // Keep the summed volume of each chip within its linear range.
+                for (let i = 0; i < data.length; i += 18)
+                    for (const chip of [[3, 5, 7], [12, 14, 16]])
+                        assert.ok(chip.reduce((sum, r) => sum + (data[i+r] & 15), 0) <= 32, name);
+            }}
+        """)
+
     def test_export_matches_codec_and_runs_original_player(self):
         # Repeat enough bars to exercise bank switching. Include one silent
         # pattern so the repeat counter must split runs longer than 127 ticks.
