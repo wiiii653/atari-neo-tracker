@@ -30,7 +30,7 @@ See the [Orbit workshop](docs/MANUAL.md#make-a-variation) for the exact keys. AN
 
 ## Write your first song
 
-Follow the [user manual](docs/MANUAL.md) or [print the twelve-page PDF](docs/Atari-Neo-Tracker-V042-Manual.pdf).
+Follow the [user manual](docs/MANUAL.md) or [print the thirteen-page PDF](docs/Atari-Neo-Tracker-V042-Manual.pdf).
 Pages 3 and 4 walk through **Orbit**, an original four-bar loop entered entirely in Atari800.
 The kit includes [ORBIT.ANT](examples/orbit/ORBIT.ANT), the [standalone player](examples/orbit/ORBIT.XEX)
 and a [stereo recording](examples/orbit/Orbit.mp3). Run TRACKER.XEX, press **Ctrl+L**, type **ORBIT**, press **Return**, then **Space**.
@@ -103,14 +103,14 @@ atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRAC
 
 With Python 3, GNU Make and cc65 installed, run `make` to build both editors and `build/tracker-v042.zip`. See [development notes](docs/DEVELOPMENT.md) for the test dependencies and timing checks.
 
-V042 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified.
+V042 was tested in Atari800 on emulated 800XL, 130XE and 1088XE systems. A five-minute run with 1,650 scripted key events matched all 59,833 stereo updates from the offline compiler. Physical Atari hardware, NTSC and DOS disk images remain unverified. Before running it on a real Atari, read the [memory, RAM disk and DOS limits](docs/MANUAL.md#use-a-real-atari).
 
 ## Licensing
 
-The original tracker code is available under the [MIT licence](LICENSE). The music, recordings, and v035 demo player have separate terms. [Licensing scope and music credits](LICENSING.md)
+The original tracker code and the v035 demo player are available under the [MIT licence](LICENSE). The music and recordings have separate terms. [Licensing scope and music credits](LICENSING.md)
 
 ## Credits
 
 vibecoded by ognjen, december 2026
 
-The native interface draws on [Chaos Music Composer](https://www.atarimania.com/games/atari-400-800-xl-xe-utilities-chaos-music-composer-37606/print?print=1). The player is derived from the v035 stereo demo engine. The [example](examples/the-less-i-know-the-better/) is an editable Atari interpretation of **“The Less I Know The Better” by Tame Impala**. Its notes and envelopes were reconstructed from the demo arrangement.
+The native interface draws on [Chaos Music Composer](https://www.atarimania.com/games/atari-400-800-xl-xe-utilities-chaos-music-composer-37606/print?print=1). The player is the v035 stereo engine Ognjen wrote for the demo. The [example](examples/the-less-i-know-the-better/) is an editable Atari interpretation of **“The Less I Know The Better” by Tame Impala**. Its notes and envelopes were reconstructed from the demo arrangement.

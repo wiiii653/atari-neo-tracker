@@ -178,7 +178,7 @@ def screen(f, body):
 
 # Page heading, then first-column width and padding for each table.
 layout = [
-    ("Start here", [(105, 6)]),
+    ("Start here", [(105, 5)]),
     ("Orientation", [(132, 7)]),
     ("Orbit lesson    /    Part one", []),
     ("Orbit lesson    /    Part two", [(119, 7)]),
@@ -190,6 +190,7 @@ layout = [
     ("Storage", [(113, 11), (125, 9)]),
     ("Workshop    /    Orbit", [(117, 6)]),
     ("Workshop    /    Echo", [(130, 5)]),
+    ("Hardware", [(190, 7), (105, 7)]),
 ]
 
 

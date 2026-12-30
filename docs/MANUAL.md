@@ -30,7 +30,7 @@ On Linux, open a terminal in the folder containing the two files. Enable stereo 
 atari800 -xl -pal -nobasic -Hdevicename D -H1 . -hreadwrite -run TRACKER.XEX
 ```
 
-Use **-xe** in place of **-xl** for the 130XE. Mount a dedicated music folder because the tracker can write files there. On an Atari, boot a compatible DOS and use writable media in D1.
+Use **-xe** in place of **-xl** for the 130XE. Mount a dedicated music folder because the tracker can write files there. On an Atari, read page 13 first, then boot your DOS with writable media in D1.
 
 **First launch** opens an empty grid. For the built-in four-bar demo, press **Ctrl+D**, **Return**, then **Space**. Loading the demo replaces any work in memory.
 
@@ -43,6 +43,7 @@ Use **-xe** in place of **-xl** for the 130XE. Mount a dedicated music folder be
 | 5 to 7 | Shape sounds, control playback and edit notes. |
 | 8 to 10 | Save, export, troubleshoot and recover files. |
 | 11 and 12 | Clone a bar, rehearse a transition and write a stereo echo. |
+| 13 | Check memory, RAM disk and DOS limits on a real Atari. |
 
 ## Read the tracker
 
@@ -419,3 +420,38 @@ From row 8 press **Up**, **Shift+B**, then **Up** seven times to mark rows 0 to 
 **Edit the echo**
 
 Shift+E copies notes and ties, reducing volume by three to a minimum of 1. The clipboard stays intact. Try Shift+F on R2 for a softer reply.
+
+## Use a real Atari
+
+V042 has been tested only in Atari800 with a host folder mounted as D1. Nothing on this page has been confirmed on a physical Atari or with a real DOS. Treat your first session as a test and keep copies of your songs elsewhere.
+
+### Leave room below $2000
+
+The tracker loads at **$2000** and uses memory up to **$BBFF**. It does not check where DOS ends. DOS and any resident handlers must finish below $2000, or loading TRACKER.XEX overwrites them. To check, boot your DOS with BASIC and type this line. The result must be **8192** or lower. Then restart with BASIC off.
+
+```text
+PRINT PEEK(743)+256*PEEK(744)
+```
+
+### Extended memory and RAM disks
+
+On a 130XE or compatible expansion the tracker takes four extended banks for patterns 20 through 9F hex. It does not check whether anything else uses them, and it writes to them as soon as it starts.
+
+| When | What happens to the banks |
+| --- | --- |
+| Startup, Ctrl+N, Ctrl+D or loading an XL song | The tracker erases 12 KiB in each of two banks. |
+| Loading an XE song | The song fills the other two banks and the tracker switches to them. |
+
+**RAM disk**
+
+A RAM disk in extended memory loses files when the tracker starts. Copy them to a real disk first and set the RAM disk up again after you leave the tracker. A DOS that keeps part of itself in extended memory can crash. A 64 KiB 800XL has no extended memory, so none of this applies to it.
+
+The banks are the ones selected by PORTB values **$E3**, **$E7**, **$EB** and **$EF**. Larger expansions use the same four.
+
+### Disks and DOS
+
+| Limit | What to know |
+| --- | --- |
+| D1 only | Projects load from and save to D1. There is no drive or folder selector. |
+| File picker | Ctrl+B reads the standard Atari DOS 2 directory listing. If your DOS lists files in another format, the picker may show no projects. Type the name instead. |
+| Overwrite | Replacing a song needs DOS rename and delete support and room for a second copy. If your DOS refuses, save under a new name. See page 10. |

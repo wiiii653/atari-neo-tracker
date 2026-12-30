@@ -15,6 +15,10 @@ stereo POKEY in the emulator sound settings before starting the tracker.
 atari800 -xe -pal -nobasic -Hdevicename D -H1 "$PWD" -hreadwrite -run "$PWD/TRACKER.XEX"
 ```
 
+On a real Atari, read [Use a real Atari](MANUAL.md#use-a-real-atari) first.
+The tracker needs memory from $2000 upward and erases a RAM disk held in
+extended memory.
+
 | Machine | Load the editable demo | Pattern bank |
 | --- | --- | --- |
 | 130XE or compatible expansion | Ctrl+L, Return | 160 patterns, 00–9F |
